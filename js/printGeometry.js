@@ -5,19 +5,22 @@ export function bounded(value,min,max,label,integer=false) {
   if(!String(value).trim()||!Number.isFinite(n)||n<min||n>max||(integer&&!Number.isInteger(n)))throw new Error(label+" must be "+(integer?"a whole number ":"")+"between "+min+" and "+max+".");
   return n;
 }
-export function layoutSheet({paper,width,height,margin,gap,copies,sides=1}) {
+export function layoutSheet({paper,width,height,margin,gap,copies,sides=1,arrangement="auto"}) {
   const dimensions=PAPERS[paper];if(!dimensions)throw new Error("Select a supported paper size.");
   const [pw,ph]=dimensions;
   if(![width,height,margin,gap,copies,sides].every(Number.isFinite)||width<=0||height<=0||margin<0||gap<0||copies<0||!Number.isInteger(copies)||![1,2].includes(sides))throw new Error("Invalid sheet dimensions.");
   const availW=pw-2*margin,availH=ph-2*margin;
-  const candidates=sides===1?[{w:width,h:height,vertical:false}]:[{w:2*width+gap,h:height,vertical:false},{w:width,h:2*height+gap,vertical:true}];
+  if(!["auto","left-right","right-left","top-bottom","bottom-top"].includes(arrangement))throw Error("Invalid arrangement.");
+  let candidates=sides===1?[{w:width,h:height,vertical:false}]:[{w:2*width+gap,h:height,vertical:false},{w:width,h:2*height+gap,vertical:true}];
+  if(sides===2&&arrangement!=="auto")candidates=candidates.filter(c=>c.vertical===(arrangement==="top-bottom"||arrangement==="bottom-top"));
+  const reversed=sides===2&&(arrangement==="right-left"||arrangement==="bottom-top");
   for(const c of candidates){
     c.cols=Math.max(0,Math.floor((availW+gap+1e-8)/(c.w+gap)));
     c.rows=Math.max(0,Math.floor((availH+gap+1e-8)/(c.h+gap)));
     c.capacity=c.cols*c.rows;
   }
   const best=candidates.sort((a,b)=>b.capacity-a.capacity)[0];
-  if(!best.capacity)throw new Error("The selected card/photo and margins do not fit this paper.");
+  if(!best.capacity)throw new Error("This arrangement does not fit. Choose Auto, a larger paper, or smaller margins.");
   const count=copies===0?Math.min(best.capacity,100):copies;
   if(count>100)throw new Error("Limit one export to 100 copies.");
   const pages=[];
@@ -30,12 +33,12 @@ export function layoutSheet({paper,width,height,margin,gap,copies,sides=1}) {
     const top=(ph-(rows*best.h+(rows-1)*gap))/2;
     for(let k=0;k<n;k++){
       const x=left+(k%best.cols)*(best.w+gap),y=top+Math.floor(k/best.cols)*(best.h+gap);
-      cells.push({x,y,w:width,h:height,side:0});
-      if(sides===2)cells.push({x:x+(best.vertical?0:width+gap),y:y+(best.vertical?height+gap:0),w:width,h:height,side:1});
+      cells.push({x,y,w:width,h:height,side:reversed?1:0});
+      if(sides===2)cells.push({x:x+(best.vertical?0:width+gap),y:y+(best.vertical?height+gap:0),w:width,h:height,side:reversed?0:1});
     }
     pages.push(cells);
   }
-  return {pw,ph,pages,count,capacity:best.capacity,vertical:best.vertical};
+  return {pw,ph,pages,count,capacity:best.capacity,vertical:best.vertical,reversed};
 }
 export function fitImage(sw,sh,dw,dh,fit="cover",zoom=1,x=0,y=0) {
   if(![sw,sh,dw,dh,zoom,x,y].every(Number.isFinite)||Math.min(sw,sh,dw,dh,zoom)<=0)throw new Error("Invalid image dimensions.");

@@ -1,11 +1,12 @@
 import {wireDrop,ensurePdfLib,lockToolOptions,showAlert} from "./main.js";
 import {bounded,layoutSheet,fitImage,mmPixels,mmPoints} from "./printGeometry.js";
+import {enhance} from "./scanMath.js";
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value;
 const checked=id=>$(id).checked;
 const inputNum=(id,min,max,label,integer=false)=>bounded(val(id),min,max,label,integer);
-function readSheet(k,w,h,sides=1){
-  return layoutSheet({paper:val(k+"-paper"),width:w,height:h,margin:inputNum(k+"-margin",0,35,"Margin"),gap:inputNum(k+"-gap",0,25,"Spacing"),copies:inputNum(k+"-copies",0,100,"Copies",true),sides});
+function readSheet(k,w,h,sides=1,arrangement="auto"){
+  return layoutSheet({paper:val(k+"-paper"),width:w,height:h,margin:inputNum(k+"-margin",0,35,"Margin"),gap:inputNum(k+"-gap",0,25,"Spacing"),copies:inputNum(k+"-copies",0,100,"Copies",true),sides,arrangement});
 }
 function setCanvas(canvas,w,h){canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});if(!ctx)throw new Error("Canvas is unavailable.");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);return ctx;}
 function createCanvas(w,h){const c=document.createElement("canvas");setCanvas(c,w,h);return c;}
@@ -143,39 +144,102 @@ async function exportPhoto(pdf){
 $("btn-pp-jpg").addEventListener("click",()=>exportPhoto(false));$("btn-pp-pdf").addEventListener("click",()=>exportPhoto(true));
 $("btn-pp-reset").addEventListener("click",()=>{if(portraitBusy||$("inp-pp").disabled)return;releaseImage(portrait);portrait=null;portraitTurns=0;drag=null;ppCtrl.classList.add("hidden");setLabel("pp","Drop a portrait here");setCanvas(pv,1,1);setCanvas($("pp-sheet"),1,1);ppStatus.textContent="";});
 // Existing ID-card images. No document data is generated.
-let cardImages=[null,null],cardTurns=[0,0],cardBusy=false;
-const idCtrl=$("ctrl-id"),idStatus=$("id-status");
-function cardSettings(){const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height");return {w,h,fit:val("id-fit"),layout:readSheet("id",w,h,cardImages[1]?2:1)};}
-function cardCanvas(image,turns,s,preview=false){
-  const dpi=preview?90:300,w=mmPixels(s.w,dpi),h=mmPixels(s.h,dpi),c=createCanvas(w,h),ctx=c.getContext("2d"),src=rotated(image,turns),r=fitImage(src.width,src.height,w,h,s.fit);
-  ctx.drawImage(src,r.x,r.y,r.w,r.h);return c;
+let cardImages=[null,null],cardTurns=[0,0],cardNames=["",""],cardBusy=false,loading=false;
+const idCtrl=$("ctrl-id"),idStatus=$("id-status"),keys=["front","back"],dialog=$("id-paste-dialog");
+let pasteFiles=[],pasteUrl=null,choosing=false;
+const isBusy=()=>cardBusy||loading||choosing;
+function cardSettings(){const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height");return {w,h,fit:val("id-fit"),layout:readSheet("id",w,h,cardImages[1]?2:1,val("id-arrangement"))};}
+function sideSettings(i){const k=keys[i];return {filter:val("id-filter-"+k),bright:Number(val("id-bright-"+k)),contrast:Number(val("id-contrast-"+k)),shadow:checked("id-shadow-"+k)};}
+function setSide(i,s){const k=keys[i];$("id-filter-"+k).value=s.filter;$("id-bright-"+k).value=s.bright;$("id-contrast-"+k).value=s.contrast;$("id-shadow-"+k).checked=s.shadow;updateOutputs(i);}
+function updateOutputs(i){const k=keys[i],s=sideSettings(i);$("id-bright-"+k+"-value").value=s.bright+"%";$("id-contrast-"+k+"-value").value=s.contrast+"%";}
+const raw=()=>({filter:"original",bright:100,contrast:100,shadow:false});
+const auto=()=>({filter:"color",bright:100,contrast:110,shadow:true});
+function cardCanvas(image,turns,s,index,preview=false){
+  const dpi=preview?120:300,w=mmPixels(s.w,dpi),h=mmPixels(s.h,dpi),c=createCanvas(w,h),ctx=c.getContext("2d"),src=rotated(image,turns),r=fitImage(src.width,src.height,w,h,s.fit);
+  ctx.drawImage(src,r.x,r.y,r.w,r.h);const opts=sideSettings(index);
+  if(opts.filter!=="original"||opts.bright!==100||opts.contrast!==100||opts.shadow){
+    const data=ctx.getImageData(0,0,w,h);enhance(data,{...opts,filter:opts.filter==="original"?"color":opts.filter});ctx.putImageData(data,0,0);
+  }return c;
 }
+function enableExport(ok){$("btn-id-pdf").disabled=$("btn-id-print").disabled=!ok;}
 function renderCard(){
   if(cardBusy)return;
-  idCtrl.classList.toggle("hidden",!cardImages[0]&&!cardImages[1]);
-  for(const key of ["id-rotate-back","id-remove-back"])$(key).disabled=!cardImages[1];
-  $("id-rotate-front").disabled=!cardImages[0];
-  if(!cardImages[0]){$("btn-id-pdf").disabled=true;idStatus.textContent="Add a front/card image first.";setCanvas($("id-sheet"),1,1);return;}
-  const canvases=[];
-  try{const s=cardSettings();canvases.push(cardCanvas(cardImages[0],cardTurns[0],s,true));if(cardImages[1])canvases.push(cardCanvas(cardImages[1],cardTurns[1],s,true));
-    previewSheet($("id-sheet"),s.layout,canvases,checked("id-marks"));
-    idStatus.textContent=s.w+" × "+s.h+" mm per side · "+s.layout.count+" card set(s) · "+s.layout.pages.length+" sheet(s)"+(cardImages[1]?(s.layout.vertical?" · Stacked pairs":" · Side-by-side pairs"):"");
-    $("btn-id-pdf").disabled=false;
-  }catch(error){idStatus.textContent=error.message;$("btn-id-pdf").disabled=true;setCanvas($("id-sheet"),1,1);}
+  idCtrl.classList.toggle("hidden",!cardImages.some(Boolean));
+  for(let i=0;i<2;i++){$("id-enhance-"+keys[i]).classList.toggle("hidden",!cardImages[i]);updateOutputs(i);}
+  for(const key of ["id-rotate-back","id-remove-back"])$(key).disabled=!cardImages[1]||isBusy();
+  $("id-rotate-front").disabled=!cardImages[0]||isBusy();$("id-swap").disabled=!(cardImages[0]&&cardImages[1])||isBusy();$("id-auto-both").disabled=!cardImages.some(Boolean)||isBusy();
+  enableExport(false);const canvases=[];
+  try{
+    const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height"),base={w,h,fit:val("id-fit")};
+    for(let i=0;i<2;i++)if(cardImages[i]){const c=cardCanvas(cardImages[i],cardTurns[i],base,i,true);canvases[i]=c;setCanvas($("id-preview-"+keys[i]),c.width,c.height).drawImage(c,0,0);}
+    if(!cardImages[0]){idStatus.textContent="Add a front/card image first.";setCanvas($("id-sheet"),1,1);return;}
+    const s=cardSettings();previewSheet($("id-sheet"),s.layout,canvases,checked("id-marks"));
+    const arrangement=cardImages[1]?(s.layout.vertical?(s.layout.reversed?"Back top / front bottom":"Front top / back bottom"):(s.layout.reversed?"Back left / front right":"Front left / back right")):"Front only";
+    $("id-preview-note").textContent=arrangement+" · Preview of first sheet";
+    idStatus.textContent=s.w+" × "+s.h+" mm per side · "+s.layout.count+" card set(s) · "+s.layout.pages.length+" sheet(s) · "+arrangement;enableExport(!isBusy());
+  }catch(error){idStatus.textContent=error.message;setCanvas($("id-sheet"),1,1);}
   finally{canvases.forEach(c=>{c.width=c.height=0;});}
 }
 const scheduleCard=schedule(renderCard);
-for(const [index,key] of [[0,"id-front"],[1,"id-back"]])bindDrop(key,(image,name)=>{releaseImage(cardImages[index]);cardImages[index]=image;cardTurns[index]=0;setLabel(key,name);scheduleCard();});
-preset("id");idCtrl.addEventListener("input",scheduleCard);idCtrl.addEventListener("change",scheduleCard);
-for(const [index,key] of [[0,"front"],[1,"back"]])$("id-rotate-"+key).addEventListener("click",()=>{if(!cardBusy&&cardImages[index]){cardTurns[index]=(cardTurns[index]+1)%4;scheduleCard();}});
-$("id-remove-back").addEventListener("click",()=>{if(cardBusy||$("inp-id-back").disabled)return;releaseImage(cardImages[1]);cardImages[1]=null;cardTurns[1]=0;setLabel("id-back","Drop back side (optional)");scheduleCard();});
-const idKeys=["inp-id-front","inp-id-back","btn-id-pdf","btn-id-reset","id-rotate-front","id-rotate-back","id-remove-back"];
-$("btn-id-pdf").addEventListener("click",async()=>{
-  if(cardBusy||!cardImages[0]||$("inp-id-front").disabled||$("inp-id-back").disabled)return;
-  cardBusy=true;controlBusy("id",true,idKeys);idStatus.textContent="Preparing print PDF…";const canvases=[];
-  try{const s=cardSettings();canvases.push(cardCanvas(cardImages[0],cardTurns[0],s));if(cardImages[1])canvases.push(cardCanvas(cardImages[1],cardTurns[1],s));
-    download(await sheetPdf(s.layout,canvases,checked("id-marks")),"id-card-print-sheet.pdf");showAlert("Print PDF ready.","success");
-  }catch(error){showAlert(error.message,"error");}
-  finally{canvases.forEach(c=>{c.width=c.height=0;});cardBusy=false;controlBusy("id",false,idKeys);renderCard();}
+async function loadCard(i,file){
+  if(cardBusy||loading||!file)return;
+  loading=true;enableExport(false);for(const k of keys)$("inp-id-"+k).disabled=true;
+  try{const image=await readImage(file);releaseImage(cardImages[i]);cardImages[i]=image;cardTurns[i]=0;cardNames[i]=file.name;setSide(i,raw());setLabel("id-"+keys[i],file.name);}
+  catch(error){showAlert(error.message,"error");}
+  finally{loading=false;for(const k of keys)$("inp-id-"+k).disabled=false;scheduleCard();}
+}
+for(const [i,k] of keys.entries()){
+  const input=$("inp-id-"+k);wireDrop($("dz-id-"+k),input);
+  input.addEventListener("change",()=>{const file=input.files?.[0];input.value="";if(!isBusy())loadCard(i,file);});
+  $("id-auto-"+k).addEventListener("click",()=>{if(!isBusy()){setSide(i,auto());scheduleCard();}});
+  $("id-original-"+k).addEventListener("click",()=>{if(!isBusy()){setSide(i,raw());scheduleCard();}});
+  $("id-rotate-"+k).addEventListener("click",()=>{if(!isBusy()&&cardImages[i]){cardTurns[i]=(cardTurns[i]+1)%4;scheduleCard();}});
+}
+$("id-auto-both").addEventListener("click",()=>{if(!isBusy()){for(let i=0;i<2;i++)if(cardImages[i])setSide(i,auto());scheduleCard();}});
+function revokePaste(){if(pasteUrl)URL.revokeObjectURL(pasteUrl);pasteUrl=null;$("id-paste-preview").removeAttribute("src");}
+function closePaste(){pasteFiles=[];choosing=false;revokePaste();if(dialog.open)dialog.close();scheduleCard();}
+function askPaste(){
+  revokePaste();if(!pasteFiles.length){closePaste();return;}
+  pasteUrl=URL.createObjectURL(pasteFiles[0]);$("id-paste-preview").src=pasteUrl;
+  $("id-paste-detail").textContent=(pasteFiles.length>1?pasteFiles.length+" images remaining · ":"")+"The selected side will be replaced if already loaded.";
+  if(!dialog.open)dialog.showModal();
+}
+document.addEventListener("docmint:id-paste",event=>{
+  if(isBusy()){showAlert("Finish the current card operation first.","warning");return;}
+  pasteFiles=Array.from(event.detail?.files||[]).filter(f=>f.type.startsWith("image/")).slice(0,10);if(!pasteFiles.length)return;
+  choosing=true;enableExport(false);try{askPaste();}catch{closePaste();showAlert("Use the front or back upload area instead.","warning");}
 });
-$("btn-id-reset").addEventListener("click",()=>{if(cardBusy||$("inp-id-front").disabled||$("inp-id-back").disabled)return;cardImages.forEach(releaseImage);cardImages=[null,null];cardTurns=[0,0];setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});
+async function choosePaste(i){
+  if(!choosing||loading||!pasteFiles.length)return;
+  const file=pasteFiles.shift();$("id-paste-front").disabled=$("id-paste-back").disabled=$("id-paste-cancel").disabled=true;
+  await loadCard(i,file);$("id-paste-front").disabled=$("id-paste-back").disabled=$("id-paste-cancel").disabled=false;
+  if(choosing)askPaste();
+}
+$("id-paste-front").addEventListener("click",()=>choosePaste(0));$("id-paste-back").addEventListener("click",()=>choosePaste(1));$("id-paste-cancel").addEventListener("click",closePaste);
+dialog.addEventListener("cancel",e=>{e.preventDefault();if(!loading)closePaste();});
+preset("id");idCtrl.addEventListener("input",scheduleCard);idCtrl.addEventListener("change",scheduleCard);
+$("id-remove-back").addEventListener("click",()=>{if(isBusy())return;releaseImage(cardImages[1]);cardImages[1]=null;cardTurns[1]=0;cardNames[1]="";setSide(1,raw());setLabel("id-back","Drop back side (optional)");setCanvas($("id-preview-back"),1,1);scheduleCard();});
+$("id-swap").addEventListener("click",()=>{if(isBusy()||!cardImages[0]||!cardImages[1])return;const s=[sideSettings(1),sideSettings(0)];cardImages.reverse();cardTurns.reverse();cardNames.reverse();for(let i=0;i<2;i++){setSide(i,s[i]);setLabel("id-"+keys[i],cardNames[i]);}scheduleCard();});
+const idKeys=["inp-id-front","inp-id-back","btn-id-pdf","btn-id-print","btn-id-reset","id-rotate-front","id-rotate-back","id-remove-back","id-swap","id-auto-both","id-auto-front","id-auto-back","id-original-front","id-original-back"];
+async function printCardSheet(layout,canvases,marks){
+  const blobs=await Promise.all(canvases.map(c=>canvasBlob(c))),urls=blobs.map(b=>URL.createObjectURL(b)),frame=document.createElement("iframe");frame.title="DocMint print sheets";frame.style.cssText="position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0;pointer-events:none";document.body.append(frame);
+  let timer;const cleanup=()=>{clearTimeout(timer);frame.remove();urls.forEach(url=>URL.revokeObjectURL(url));};
+  try{
+    const doc=frame.contentDocument,win=frame.contentWindow;if(!doc||!win)throw Error("Print frame unavailable.");
+    doc.open();doc.write("<!doctype html><html><head><title>DocMint ID cards</title></head><body></body></html>");doc.close();
+    const style=doc.createElement("style");style.textContent="@page{size:"+layout.pw+"mm "+layout.ph+"mm;margin:0}html,body{margin:0;padding:0;background:white}*{box-sizing:border-box}.sheet{position:relative;width:"+layout.pw+"mm;height:"+layout.ph+"mm;break-after:page;page-break-after:always;overflow:hidden}.sheet:last-child{break-after:auto;page-break-after:auto}.sheet img{position:absolute;display:block;object-fit:fill}";doc.head.append(style);
+    const loaded=[];
+    for(const cells of layout.pages){const sheet=doc.createElement("div");sheet.className="sheet";for(const c of cells){const img=doc.createElement("img");img.src=urls[c.side];img.alt="";img.style.cssText="left:"+c.x+"mm;top:"+c.y+"mm;width:"+c.w+"mm;height:"+c.h+"mm;"+(marks?"outline:.12mm solid #888;":"");sheet.append(img);loaded.push(img.decode());}doc.body.append(sheet);}
+    await Promise.all(loaded);win.addEventListener("afterprint",cleanup,{once:true});timer=setTimeout(cleanup,300000);win.focus();win.print();
+  }catch(error){cleanup();throw error;}
+}
+async function exportCard(print){
+  if(isBusy()||!cardImages[0])return;cardBusy=true;controlBusy("id",true,idKeys);idStatus.textContent=print?"Preparing printer…":"Preparing print PDF…";const canvases=[];
+  try{const s=cardSettings();canvases.push(cardCanvas(cardImages[0],cardTurns[0],s,0));if(cardImages[1])canvases.push(cardCanvas(cardImages[1],cardTurns[1],s,1));
+    if(print){await printCardSheet(s.layout,canvases,checked("id-marks"));showAlert("Use Actual size / 100% and disable headers and footers.","info");}
+    else{download(await sheetPdf(s.layout,canvases,checked("id-marks")),"id-card-print-sheet.pdf");showAlert("Print PDF ready.","success");}
+  }catch(error){showAlert(error.message+(print?" Try Download print PDF instead.":""),"error");}
+  finally{canvases.forEach(c=>{c.width=c.height=0;});cardBusy=false;controlBusy("id",false,idKeys);renderCard();}
+}
+$("btn-id-print").addEventListener("click",()=>exportCard(true));$("btn-id-pdf").addEventListener("click",()=>exportCard(false));
+$("btn-id-reset").addEventListener("click",()=>{if(isBusy())return;cardImages.forEach(releaseImage);cardImages=[null,null];cardTurns=[0,0];cardNames=["",""];for(let i=0;i<2;i++){setSide(i,raw());setCanvas($("id-preview-"+keys[i]),1,1);}setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});

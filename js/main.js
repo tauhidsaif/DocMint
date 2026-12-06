@@ -80,6 +80,11 @@ document.addEventListener("paste", event => {
     }
   }
   if (!images.length) return;
+  if (activeTool === "tool-id-card-print") {
+    event.preventDefault();
+    document.dispatchEvent(new CustomEvent("docmint:id-paste",{detail:{files:images}}));
+    return;
+  }
   if (!activeTool) showTool("tool-images-to-pdf");
   const input = document.getElementById(activeTool)?.querySelector('input[type="file"][accept*="image/*"]');
   if (!input || input.disabled) return;
