@@ -1,3 +1,4 @@
+import {resultToolActions} from "./main.js";
 // Shared page selection and file-result utilities for Phase 2.
 export function parsePageList(value, total, allowBlank = false) {
   if (!Number.isSafeInteger(total) || total < 1) throw new Error("The PDF has no readable pages.");
@@ -53,7 +54,7 @@ export function makeDownload(host, name, blob, detail, urls) {
   const title = document.createElement("strong"); title.textContent = name;
   const meta = document.createElement("p"); meta.className = "dm-muted"; meta.textContent = detail;
   const anchor = document.createElement("a"); anchor.className = "dm-primary"; anchor.href = url; anchor.download = name; anchor.textContent = "Download";
-  info.append(title,meta); row.append(info,anchor); host.append(row);
+  info.append(title,meta,resultToolActions(blob,name)); row.append(info,anchor); host.append(row);
 }
 export function clearDownloads(host, urls) {
   for (const url of urls) URL.revokeObjectURL(url);

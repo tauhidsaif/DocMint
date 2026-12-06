@@ -133,7 +133,7 @@ if (search) {
     const query = search.value.trim().toLowerCase();
     let visible = 0;
     buttons.forEach((button) => {
-      const matches = button.textContent.toLowerCase().includes(query);
+      const matches = (button.textContent + " " + (button.dataset.keywords || "")).toLowerCase().includes(query);
       button.classList.toggle("hidden", !matches);
       if (matches) visible++;
     });
@@ -255,7 +255,7 @@ export function wireDrop(dz, input) {
 
 
 function assignFiles(input, files) {
-  if (input.disabled) return;
+  if (input.disabled) return false;
   try {
     const transfer = new DataTransfer();
     const accepts = input.accept.split(",").map(value => value.trim());
@@ -264,11 +264,38 @@ function assignFiles(input, files) {
       value === "application/pdf" ? file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf") :
       value.startsWith(".") ? file.name.toLowerCase().endsWith(value.toLowerCase()) : value === file.type
     ));
-    if (!valid.length) { showAlert("Choose a supported file type.", "warning"); return; }
+    if (!valid.length) { showAlert("Choose a supported file type.", "warning"); return false; }
     (input.multiple ? valid : valid.slice(0, 1)).forEach(file => transfer.items.add(file));
     input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
-  } catch (error) { showAlert("Could not read these files. Please browse for them instead.", "error"); }
+    return true;
+  } catch (error) { showAlert("Could not read these files. Please browse for them instead.", "error"); return false; }
+}
+
+// Explicit local tool chaining. Files are kept in browser memory, never uploaded.
+export function sendToTool(toolId, blob, filename) {
+  const section=document.getElementById(toolId),input=section?.querySelector('input[type="file"]');
+  if(!input||!validTools.has(toolId)){showAlert("This tool is unavailable.","warning");return false;}
+  if(input.disabled){showAlert("The destination tool is busy.","warning");return false;}
+  if(!window.confirm("Open this result in the next tool? It may replace a single-file selection or append to a batch."))return false;
+  const file=new File([blob],filename,{type:blob.type});
+  if(!assignFiles(input,[file]))return false;
+  showTool(toolId);return true;
+}
+export function resultToolActions(blob,filename) {
+  const choices=blob.type==="application/pdf"?
+    [["tool-pdf-compress","Compress"],["tool-split-pdf","Split"],["tool-pdf-edit","Watermark / number"],["tool-ocr","OCR"]]:
+    blob.type.startsWith("image/")?
+    [["tool-image-compress","Resize / compress"],["tool-images-to-pdf","Make PDF"],["tool-ocr","OCR"],["tool-passport-photo","Photo maker"]]:[];
+  const host=document.createElement("div");host.className="dm-next-tools";
+  const current=location.hash.slice(1),options=choices.filter(([id])=>id!==current);
+  if(!options.length)return host;
+  const label=document.createElement("span");label.textContent="Next tool:";
+  host.append(label);
+  for(const [id,title] of options){
+    const b=document.createElement("button");b.type="button";b.textContent=title;b.addEventListener("click",()=>sendToTool(id,blob,filename));host.append(b);
+  }
+  return host;
 }
 
 // Ordered in-memory queue. Repeated selections append, and Reset clears everything.

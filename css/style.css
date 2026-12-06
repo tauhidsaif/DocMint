@@ -709,3 +709,17 @@ body .dropzone p { overflow-wrap:anywhere; }
 .dm-scan-row button:disabled { opacity:.35; }
 @media(min-width:900px) { .dm-scan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(min-width:768px) { #docmint-sidebar { max-height:calc(100vh - 84px); overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; } }
+
+
+/* Phase 5: advanced result actions and offline controls */
+.dm-wide { grid-column:1/-1; }
+.dm-next-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin-top:.4rem; font-size:.72rem; color:#64766f; }
+.dm-next-tools button { border:1px solid #dce7e0; background:#f5faf7; color:#087b57; border-radius:6px; padding:.22rem .45rem; font-weight:600; }
+.dm-next-tools button:hover { background:#e6f4eb; }
+.dm-offline-panel { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem; border:1px solid #e0e9e3; background:#f9fbfa; border-radius:11px; padding:.85rem; }
+.dm-offline-panel > div:first-child { flex:1 1 220px; min-width:0; }
+.dm-offline-panel strong { font-size:.85rem; color:#234233; }
+.dm-offline-panel .dm-secondary { padding:.45rem .7rem; font-size:.78rem; border:1px solid #dce7e0; border-radius:8px; background:white; font-weight:650; }
+.dm-offline-panel .dm-secondary:disabled { opacity:.5; }
+#ic-results { max-height:60vh; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; }
+#pe-number-options.hidden,#pe-watermark-options.hidden { display:none!important; }
