@@ -1,4 +1,4 @@
-import { wireDrop, nextFrame, toMB, showAlert, ensurePdfLib } from "./main.js";
+import { wireDrop, nextFrame, toMB, showAlert, ensurePdfLib, mountFileQueue } from "./main.js";
 
 console.log("Loaded: Merge PDFs Tool");
 
@@ -18,57 +18,26 @@ if (!dzMerge || !inpMerge) {
 } else {
   wireDrop(dzMerge, inpMerge);
 
-  inpMerge.addEventListener("change", () => {
-    const files = Array.from(inpMerge.files || []);
-    clearDownload();
-
-    mergeFiles = files.filter(file =>
-      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
-    );
-
-    if (!mergeFiles.length) {
-      ctrlMerge.classList.add("hidden");
-      mergeList.innerHTML = "";
-      mergeStatus.textContent = "";
-      if (files.length) showAlert("Please select valid PDF files.", "error");
-      return;
-    }
-
-    ctrlMerge.classList.remove("hidden");
-    mergeStatus.textContent = mergeFiles.length + " PDF file(s) ready to merge.";
-    mergeList.innerHTML = "";
-
-    mergeFiles.forEach((file, index) => {
-      const card = document.createElement("div");
-      card.className =
-        "flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-white p-3 shadow-sm";
-      const details = document.createElement("div");
-      details.className = "min-w-0";
-      const name = document.createElement("div");
-      name.className = "truncate text-sm font-semibold text-gray-800";
-      name.textContent = (index + 1) + ". " + file.name;
-      const size = document.createElement("div");
-      size.className = "mt-1 text-xs text-gray-500";
-      size.textContent = toMB(file.size);
-      details.append(name, size);
-      card.append(details);
-      mergeList.append(card);
+  const queue = mountFileQueue(inpMerge, mergeList, file =>
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"), files => {
+      clearDownload();
+      mergeFiles = files;
+      ctrlMerge.classList.toggle("hidden", !files.length);
+      mergeStatus.textContent = files.length + " PDF file(s) ready to merge.";
     });
-  });
 
   btnMergeReset?.addEventListener("click", () => {
     if (btnMerge.disabled) return;
-    inpMerge.value = "";
+    queue.reset();
     mergeFiles = [];
-    mergeList.innerHTML = "";
     mergeStatus.textContent = "";
     ctrlMerge.classList.add("hidden");
     clearDownload();
   });
 
   btnMerge?.addEventListener("click", async () => {
-    if (!mergeFiles.length) {
-      showAlert("Select at least one PDF file first.", "warning");
+    if (mergeFiles.length < 2) {
+      showAlert("Select at least two PDFs to merge.", "warning");
       return;
     }
 

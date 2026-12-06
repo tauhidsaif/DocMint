@@ -4,7 +4,8 @@ import {
   toMB,
   showAlert,
   ensurePdfJs,
-  ensureJsZip
+  ensureJsZip,
+  lockToolOptions
 } from "./main.js";
 
 console.log("Loaded: PDF → JPG Tool");
@@ -48,6 +49,7 @@ if (!dzPdf || !inpPdf) {
 
     clearGenerated();
     pdfFile = file;
+    document.getElementById("pdf-pages").value = "";
     ctrlPdf.classList.remove("hidden");
     pdfStatus.textContent = file.name + " · " + toMB(file.size);
     pdfLabel.textContent = file.name;
@@ -58,6 +60,7 @@ if (!dzPdf || !inpPdf) {
   btnPdfReset?.addEventListener("click", () => {
     if (btnPdfConvert.disabled) return;
     pdfFile = null;
+    document.getElementById("pdf-pages").value = "";
     clearGenerated();
     pdfOut.innerHTML = "";
     ctrlPdf.classList.add("hidden");
@@ -78,6 +81,7 @@ if (!dzPdf || !inpPdf) {
     btnPdfZip.disabled = true;
     btnPdfReset.disabled = true;
     inpPdf.disabled = true;
+    lockToolOptions(ctrlPdf, true);
     clearGenerated();
     pdfOut.innerHTML = "";
 
@@ -88,19 +92,20 @@ if (!dzPdf || !inpPdf) {
       pdfStatus.textContent = "Reading " + sourceFile.name + "…";
 
       const data = new Uint8Array(await sourceFile.arrayBuffer());
-      documentProxy = await pdfjsLib.getDocument({ data }).promise;
+      documentProxy = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
       const total = documentProxy.numPages;
 
       if (!total) throw new Error("This PDF does not contain any pages.");
 
+      const pages = parsePages(document.getElementById("pdf-pages").value, total);
       // Render one page at a time. This avoids holding multiple large canvases at once.
-      for (let pageNumber = 1; pageNumber <= total; pageNumber++) {
-        pdfStatus.textContent = "Converting page " + pageNumber + " of " + total + "…";
+      for (const pageNumber of pages) {
+        pdfStatus.textContent = "Converting page " + pageNumber + " · " + (pdfGenerated.length + 1) + " / " + pages.length + "…";
         const result = await renderPage(pageNumber, documentProxy, sourceFile);
         pdfGenerated.push({ name: result.name, blob: result.blob });
 
         pdfStatus.textContent =
-          "Converted " + pageNumber + " of " + total + " pages · " +
+          "Converted " + pdfGenerated.length + " of " + pages.length + " selected pages · " +
           pdfGenerated.length + " JPGs ready";
         await nextFrame();
       }
@@ -123,6 +128,7 @@ if (!dzPdf || !inpPdf) {
       btnPdfConvert.disabled = false;
       btnPdfReset.disabled = false;
       inpPdf.disabled = false;
+      lockToolOptions(ctrlPdf, false);
     }
   });
 
@@ -133,6 +139,7 @@ if (!dzPdf || !inpPdf) {
     btnPdfConvert.disabled = true;
     btnPdfReset.disabled = true;
     inpPdf.disabled = true;
+    lockToolOptions(ctrlPdf, true);
     try {
       pdfStatus.textContent = "Loading ZIP tools…";
       const JSZip = await ensureJsZip();
@@ -146,8 +153,9 @@ if (!dzPdf || !inpPdf) {
           pdfStatus.textContent = "Creating ZIP… " + Math.round(metadata.percent) + "%";
         }
       );
-      const url = createObjectUrl(blob);
+      const url = URL.createObjectURL(blob);
       triggerDownload(url, safeBaseName(pdfFile?.name || "converted") + "_jpg.zip");
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
       pdfStatus.textContent = "ZIP downloaded · " + toMB(blob.size);
       showAlert("ZIP file is ready.", "success");
     } catch (error) {
@@ -159,8 +167,22 @@ if (!dzPdf || !inpPdf) {
       btnPdfConvert.disabled = false;
       btnPdfReset.disabled = false;
       inpPdf.disabled = false;
+      lockToolOptions(ctrlPdf, false);
     }
   });
+}
+
+function parsePages(value, total) {
+  if (!value.trim()) return Array.from({ length: total }, (_, index) => index + 1);
+  const pages = new Set();
+  for (const part of value.split(",")) {
+    const match = part.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+    if (!match) throw new Error("Use page numbers or ranges, for example 1, 3-5.");
+    const start = Number(match[1]), end = Number(match[2] || match[1]);
+    if (start < 1 || end < start || end > total) throw new Error("Choose pages between 1 and " + total + ".");
+    for (let page = start; page <= end; page++) pages.add(page);
+  }
+  return Array.from(pages).sort((a,b) => a-b);
 }
 
 async function renderPage(pageNumber, documentProxy, sourceFile) {
@@ -178,11 +200,6 @@ async function renderPage(pageNumber, documentProxy, sourceFile) {
 
   const previewContext = previewCanvas.getContext("2d", { alpha: false });
   if (!previewContext) throw new Error("Could not create an image preview.");
-  await page.render({ canvasContext: previewContext, viewport: previewViewport }).promise;
-
-  const previewBlob = await canvasToBlob(previewCanvas, "image/jpeg", 0.68);
-  const previewUrl = createObjectUrl(previewBlob);
-
   const exportScale = Math.min(
     MAX_EXPORT_WIDTH / baseViewport.width,
     MAX_EXPORT_HEIGHT / baseViewport.height
@@ -195,6 +212,10 @@ async function renderPage(pageNumber, documentProxy, sourceFile) {
   const exportContext = exportCanvas.getContext("2d", { alpha: false });
   if (!exportContext) throw new Error("Could not create the JPG output.");
   await page.render({ canvasContext: exportContext, viewport: exportViewport }).promise;
+  // Downsample the exported canvas instead of rendering PDF vectors twice.
+  previewContext.drawImage(exportCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
+  const previewBlob = await canvasToBlob(previewCanvas, "image/jpeg", 0.68);
+  const previewUrl = createObjectUrl(previewBlob);
 
   // 0.92 keeps text and document edges crisp without the huge files produced at quality 1.
   const blob = await canvasToBlob(exportCanvas, "image/jpeg", 0.92);

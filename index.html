@@ -12,7 +12,8 @@
 
     <!-- Tailwind -->
     <script defer src="https://cdn.tailwindcss.com"></script>
-    <link rel="icon" href="data:;base64,=" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
     
     <style>
       @keyframes fade-in {
@@ -33,7 +34,7 @@
         }
         to {
           opacity: 1;
-          transform: translateX(0);
+          transform: translateY(0);
         }
       }
       
@@ -159,7 +160,7 @@
       
       .dropzone:hover {
         background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-        transform: scale(1.02);
+        transform: none;
         box-shadow: 0 20px 40px rgba(16, 185, 129, 0.15);
       }
       
@@ -169,15 +170,15 @@
       }
       
       .dropzone:hover .dropzone-icon {
-        transform: scale(1.15) rotate(5deg);
+        transform: none;
       }
       
       .dropzone.drag-over {
         background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
         border-color: #10b981;
-        transform: scale(1.03);
+        transform: none;
         box-shadow: 0 25px 50px rgba(16, 185, 129, 0.3);
-        animation: pulse-glow 1.5s infinite;
+        animation: none;
       }
       
       .dropzone.drag-over::before {
@@ -324,22 +325,22 @@
 
 @keyframes slideInRight {
   from {
-    transform: translateX(400px);
+    transform: translateY(-8px);
     opacity: 0;
   }
   to {
-    transform: translateX(0);
+    transform: translateY(0);
     opacity: 1;
   }
 }
 
 @keyframes slideOutRight {
   from {
-    transform: translateX(0);
+    transform: translateY(0);
     opacity: 1;
   }
   to {
-    transform: translateX(400px);
+    transform: translateY(-8px);
     opacity: 0;
   }
 }
@@ -404,8 +405,8 @@
         PRIVATE · IN-BROWSER
       </div>
 
-      <button id="mobile-show-tools"
-        class="sm:hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+      <button id="mobile-show-tools" type="button" aria-controls="docmint-sidebar" aria-expanded="true"
+        class=" px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
@@ -417,9 +418,9 @@
 
 
     <!-- Layout -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-[300px,1fr] gap-8 min-h-[60vh]">
+    <main id="docmint-workspace" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-[300px,1fr] gap-8 min-h-[60vh]">
       <!-- Sidebar -->
-      <aside class="glass-effect border border-emerald-100 rounded-3xl p-5 h-max md:sticky md:top-24 shadow-2xl animate-fade-in sidebar-sticky">
+      <aside id="docmint-sidebar" class="glass-effect border border-emerald-100 rounded-3xl p-5 h-max md:sticky md:top-24 shadow-2xl animate-fade-in sidebar-sticky">
         <div class="mb-4">
           <div class="relative">
             <svg class="w-4 h-4 absolute left-3 top-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -464,11 +465,19 @@
             </svg>
             Image Resize/Compress
           </button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-pdf-compress"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg>Compress PDF</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-split-pdf"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg>Split PDF</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-passport-photo"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 16c0-2 2-3 4-3s4 1 4 3M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Passport Photo Maker</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-id-card-print"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9h4v5H7zM14 9h4m-4 4h4m-11 4h11"/></svg>ID Card Print Maker</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-ocr"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M12 9v7"/></svg>OCR / Extract Text</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-document-scanner"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 7h8v10H8zM2 12h20"/></svg>Document Scanner</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-pdf-edit"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4zM16 3v5h4M8 13h8m-8 4h5"/></svg>PDF Watermark &amp; Numbers</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-image-convert"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h14v11H3zM7 12l3-3 4 4m4-3 3 3-3 3m3-3h-5M7 19h10"/></svg>Image Format Converter</button>
         </nav>
       </aside>
 
       <!-- Main content -->
-      <section id="content" class="space-y-8 min-w-0">
+      <section id="content" class="space-y-8 min-w-0" tabindex="-1">
         <section id="home-section" class="space-y-7">
           <div class="docmint-hero rounded-3xl border p-7 sm:p-10 animate-fade-in">
             <div class="docmint-hero-copy">
@@ -550,7 +559,17 @@
               <span class="docmint-quick-desc">Reorder or remove PDF pages.</span>
               <span class="docmint-quick-arrow">Open tool <b>↗</b></span>
             </button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-image-compress"><span class="docmint-quick-icon quick-emerald" aria-hidden="true">↔</span><span class="docmint-quick-title">Resize &amp; compress images</span><span class="docmint-quick-desc">Set dimensions and target size.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-pdf-compress"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg></span><span class="docmint-quick-title">Compress PDF</span><span class="docmint-quick-desc">Reduce existing PDF file size.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-split-pdf"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg></span><span class="docmint-quick-title">Split PDF</span><span class="docmint-quick-desc">Extract or separate pages.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-passport-photo"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 16c0-2 2-3 4-3s4 1 4 3M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></span><span class="docmint-quick-title">Passport Photo Maker</span><span class="docmint-quick-desc">Crop photos and print multiple copies.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-id-card-print"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9h4v5H7zM14 9h4m-4 4h4m-11 4h11"/></svg></span><span class="docmint-quick-title">ID Card Print Maker</span><span class="docmint-quick-desc">Arrange existing card images for printing.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-ocr"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M12 9v7"/></svg></span><span class="docmint-quick-title">OCR / Extract Text</span><span class="docmint-quick-desc">Read Hindi and English text from documents.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-document-scanner"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 7h8v10H8zM2 12h20"/></svg></span><span class="docmint-quick-title">Document Scanner</span><span class="docmint-quick-desc">Straighten, enhance and combine photos.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-pdf-edit"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4zM16 3v5h4M8 13h8m-8 4h5"/></svg></span><span class="docmint-quick-title">PDF Watermark &amp; Numbers</span><span class="docmint-quick-desc">Add text marks and page numbers.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-image-convert"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h14v11H3zM7 12l3-3 4 4m4-3 3 3-3 3m3-3h-5M7 19h10"/></svg></span><span class="docmint-quick-title">Image Format Converter</span><span class="docmint-quick-desc">Convert JPG, PNG and WebP in batches.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
           </div>
+          <div class="dm-offline-panel"><div><strong>Offline &amp; install</strong><p id="dm-offline-status" class="dm-muted" role="status">Offline setup is available on supported browsers.</p></div><div class="dm-phase-actions"><button type="button" id="dm-offline-prepare" class="dm-secondary">Prepare offline tools</button><button type="button" id="dm-install" class="dm-secondary hidden">Install app</button></div></div>
         </section>
 
 
@@ -574,14 +593,15 @@
           </div>
 
           <div id="ctrl-pdf" class="hidden mt-8 space-y-5">
+            <div class="dm-pdf-options"><label for="pdf-pages">Pages <input id="pdf-pages" type="text" placeholder="All (e.g. 1, 3-5)" aria-describedby="pdf-pages-hint"></label><span id="pdf-pages-hint">Leave blank for all pages.</span></div>
             <div class="flex flex-wrap items-center gap-3">
-              <button id="btn-pdf-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-pdf-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
                 Convert to JPG
               </button>
-              <button id="btn-pdf-zip" class="btn-primary bg-gradient-to-r from-indigo-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2" disabled>
+              <button id="btn-pdf-zip" class="btn-primary bg-gradient-to-r from-indigo-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2" disabled>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                 </svg>
@@ -620,9 +640,10 @@
           </div>
 
           <div id="ctrl-imgs" class="hidden mt-8 space-y-5">
+            <div id="imgs-queue"></div>
 
 <!-- NEW: Individual/Combined PDF Toggle -->
-<div class="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl p-6 border border-amber-200">
+<div id="img-output-mode" class="dm-settings-panel bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl p-6 border border-amber-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -648,7 +669,7 @@
     </label>
     
     <!-- NEW: Download method selection (shown only when individual mode is selected) -->
-    <div id="download-method-section" class="hidden pl-8 space-y-2">
+    <div id="download-method-section" class="hidden space-y-2">
       <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">Download Method:</p>
       
       <label class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-amber-300 hover:bg-amber-50 transition-all">
@@ -687,7 +708,7 @@
 </script>
          
 <!-- Paper Size & Fit Mode Settings -->
-<div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
+<div id="img-page-settings" class="dm-settings-panel bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -698,7 +719,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <!-- Paper Size -->
     <div>
-      <label class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Paper Size</label>
+      <label for="img-page" class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Paper Size</label>
       <select id="img-page" class="w-full border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all">
         <option value="Auto">Auto (Image Size)</option>
         <option value="A4" selected>A4</option>
@@ -710,7 +731,7 @@
     
     <!-- Fit Mode -->
     <div>
-      <label class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Fit Mode</label>
+      <label for="img-fitmode" class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Fit Mode</label>
       <select id="img-fitmode" class="w-full border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all">
         <option value="fit" selected>Fit (Maintain Ratio)</option>
         <option value="stretch">Stretch (Fill Page)</option>
@@ -720,7 +741,7 @@
 </div>
 
 <!-- PDF Size Options -->
-<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-200">
+<div id="img-size-settings" class="dm-settings-panel bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
@@ -748,10 +769,10 @@
     </label>
     
     <!-- Target Size Input (shown when "Reduce" is selected) -->
-    <div id="desired-size-group" class="hidden pl-8 pr-4 pb-2">
-      <div class="flex items-center gap-2">
-        <input id="desired-size" type="number" min="0.1" step="0.1" placeholder="e.g., 2" class="border-2 border-gray-300 rounded-lg p-2.5 w-24 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all" />
-        <select id="desired-unit" class="border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all">
+    <div id="desired-size-group" class="hidden pb-2">
+      <div class="dm-target-row flex flex-wrap items-center gap-2">
+        <input id="desired-size" aria-label="Target PDF file size" type="number" min="0.1" step="0.1" placeholder="e.g., 2" class="border-2 border-gray-300 rounded-lg p-2.5 w-24 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all" />
+        <select id="desired-unit" aria-label="Target PDF size unit" class="border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all">
           <option value="MB">MB</option>
           <option value="KB">KB</option>
         </select>
@@ -761,10 +782,11 @@
     </div>
   </div>
 </div>
+<div class="dm-presets" data-preset-for="desired-size" data-unit="desired-unit" data-mode="size-mode-desired"></div>
 <div id="img-status" class="status-box text-sm text-gray-700 rounded-xl p-4 mb-5"></div>
 
-<div class="flex gap-3">
-  <button id="btn-imgs-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-8 py-3 rounded-xl shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+<div id="img-actions" class="dm-action-row flex gap-3">
+  <button id="btn-imgs-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-8 py-3 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
     </svg>
@@ -818,7 +840,7 @@
 
           <div id="ctrl-merge" class="hidden mt-8 space-y-5">
             <div class="flex gap-3">
-              <button id="btn-merge" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-merge" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                 </svg>
@@ -833,7 +855,7 @@
             </div>
 
             <div id="merge-status" class="status-box text-sm text-gray-700 rounded-xl p-4"></div>
-            <div id="merge-list" class="mt-6 space-y-2 thin-scroll overflow-auto max-h-64"></div>
+            <div id="merge-list" class="mt-3 min-w-0"></div>
           </div>
         </section>
 
@@ -858,7 +880,7 @@
 
           <div id="ctrl-org" class="hidden mt-8 space-y-5">
             <div class="flex gap-3">
-              <button id="btn-org-save" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-org-save" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
                 </svg>
@@ -872,6 +894,7 @@
               </button>
             </div>
 
+            <div class="dm-organizer-tools"><button type="button" id="org-undo" disabled>Undo removal</button><span>Use ↻ to rotate a page.</span></div>
             <div id="org-status" class="status-box text-sm text-gray-700 rounded-xl p-4"></div>
             <div id="org-pages" class="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 thin-scroll overflow-auto max-h-[75vh]"></div>
           </div>
@@ -934,6 +957,7 @@
 
   <!-- Controls -->
   <div id="ctrl-compress" class="hidden mt-8 space-y-5">
+    <div id="compress-queue"></div>
     <div
       class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-5 border border-gray-200"
     >
@@ -1031,11 +1055,12 @@
       </div>
     </div>
 
+    <div class="dm-presets" data-preset-for="compress-target" data-unit="compress-target-unit"></div>
     <!-- Buttons -->
     <div class="flex gap-3">
       <button
         id="btn-compress"
-        class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2"
+        class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2"
       >
         <svg
           class="w-5 h-5"
@@ -1055,7 +1080,7 @@
 
       <button
         id="btn-compress-zip"
-        class="btn-primary bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2"
+        class="btn-primary bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2"
         disabled
       >
         ZIP All
@@ -1075,7 +1100,137 @@
 </section>
 
 
-        <section class="rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl animate-fade-in bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
+<section id="tool-pdf-compress" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg>Compress PDF</h3>
+<p class="dm-tool-description">Reduce PDF size locally. Keep text and links, or choose image-based compression for scanned files.</p>
+<div id="dz-pc" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6m-6 4h6"/></svg></div><p id="pc-file-label" class="text-gray-700 font-semibold">Drop a PDF here</p><p class="text-gray-500 text-sm">or click to choose a file</p><input type="file" id="inp-pc" accept="application/pdf" class="hidden"></div>
+<div id="ctrl-pc" class="hidden mt-4 space-y-3">
+  <div class="dm-phase-settings">
+    <div class="dm-phase-field"><label for="pc-target">Maximum file size</label><div class="dm-inline-input"><input id="pc-target" type="number" min="0.1" step="any" value="500"><select id="pc-unit" aria-label="Size unit"><option value="kb">KB</option><option value="mb">MB</option></select></div><div class="dm-presets" data-preset-for="pc-target" data-unit="pc-unit"></div></div>
+    <div class="dm-phase-field"><label for="pc-mode">Compression method</label><select id="pc-mode"><option value="preserve">Preserve text and structure</option><option value="raster">Scanned PDF / stronger compression</option></select><p id="pc-mode-note" class="dm-muted">Lossless optimization may only save a little space.</p></div>
+  </div>
+  <div id="pc-raster-warning" class="dm-warning hidden">Strong compression creates image-only pages. Searchable text, links, form fields, annotations and signatures may be lost. Keep your original file.</div>
+  <div class="dm-phase-actions"><button type="button" id="btn-pc-run" class="dm-primary">Compress PDF</button><button type="button" id="btn-pc-reset" class="dm-secondary">Reset</button><button type="button" id="btn-pc-cancel" class="dm-secondary hidden">Cancel</button></div>
+  <progress id="pc-progress" class="dm-progress hidden" max="100" value="0" aria-label="Compression progress"></progress>
+  <div id="pc-status" class="status-box text-sm rounded-xl p-4"></div>
+  <div id="pc-result" class="dm-results"></div>
+</div>
+</section>
+<section id="tool-split-pdf" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg>Split PDF</h3>
+<p class="dm-tool-description">Extract selected pages, create multiple PDFs from ranges, or split every few pages.</p>
+<div id="dz-sp" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6m-6 4h6"/></svg></div><p id="sp-file-label" class="text-gray-700 font-semibold">Drop a PDF here</p><p class="text-gray-500 text-sm">or click to choose a file</p><input type="file" id="inp-sp" accept="application/pdf" class="hidden"></div>
+<div id="ctrl-sp" class="hidden mt-4 space-y-3">
+  <div class="dm-phase-settings">
+    <div class="dm-phase-field"><label for="sp-mode">Split method</label><select id="sp-mode"><option value="extract">Extract pages into one PDF</option><option value="ranges">Separate PDFs by range</option><option value="chunks">Split every N pages</option><option value="each">One PDF per page</option></select></div>
+    <div id="sp-range-field" class="dm-phase-field"><label for="sp-ranges">Pages</label><input type="text" id="sp-ranges" placeholder="e.g. 1, 3-5"><p id="sp-range-hint" class="dm-muted">Separate pages with commas. Blank selects all.</p></div>
+    <div id="sp-chunk-field" class="dm-phase-field hidden"><label for="sp-chunk">Pages per PDF</label><input type="number" id="sp-chunk" min="1" step="1" value="2"></div>
+  </div>
+  <p class="dm-muted">Page content is copied without rasterizing it. Document-level forms, bookmarks and digital signatures may not be preserved.</p>
+  <div class="dm-phase-actions"><button type="button" id="btn-sp-run" class="dm-primary">Split PDF</button><button type="button" id="btn-sp-zip" class="dm-secondary hidden">Download ZIP</button><button type="button" id="btn-sp-reset" class="dm-secondary">Reset</button><button type="button" id="btn-sp-cancel" class="dm-secondary hidden">Cancel</button></div>
+  <progress id="sp-progress" class="dm-progress hidden" max="100" value="0" aria-label="Splitting progress"></progress>
+  <div id="sp-status" class="status-box text-sm rounded-xl p-4"></div>
+  <div id="sp-results" class="dm-results"></div>
+</div>
+</section>
+<section id="tool-passport-photo" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 16c0-2 2-3 4-3s4 1 4 3M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Passport Photo Maker</h3>
+<p class="dm-tool-description">Crop and size an existing portrait, then download a JPG or a printable sheet. Check the specific application's photo requirements.</p>
+<div id="dz-pp" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM5 16l5-5 4 4 2-2 3 3"/></svg></div><p id="pp-label" class="text-gray-700 font-semibold">Drop a portrait here</p><p class="text-gray-500 text-sm">Drop an image or browse</p><input type="file" id="inp-pp" accept="image/*" class="hidden"></div>
+<div id="ctrl-pp" class="hidden mt-4 space-y-3">
+  <div class="dm-print-layout">
+    <div class="dm-print-preview-panel"><div class="dm-print-heading">Photo preview</div><div class="dm-photo-stage"><canvas id="pp-preview" aria-label="Cropped photo preview"></canvas></div><p class="dm-muted">Drag the photo or use the position sliders.</p>
+      <div class="dm-phase-actions"><button id="pp-rotate" type="button" class="dm-secondary">Rotate 90°</button><button id="pp-center" type="button" class="dm-secondary">Recenter</button></div>
+    </div>
+    <div class="dm-print-options">
+      <div class="dm-print-panel"><div class="dm-print-heading">Photo dimensions</div><div class="dm-print-fields">
+      <label class="dm-print-field" for="pp-preset">Size preset<select id="pp-preset"><option value="35x45">35 × 45 mm</option><option value="50.8x50.8">2 × 2 inch</option><option value="35x35">35 × 35 mm</option><option value="25x35">25 × 35 mm</option><option value="custom">Custom dimensions</option></select></label>
+      <label class="dm-print-field" for="pp-width">Width (mm)<input id="pp-width" type="number" min="10" max="100" step="any" value="35"></label><label class="dm-print-field" for="pp-height">Height (mm)<input id="pp-height" type="number" min="10" max="100" step="any" value="45"></label><label class="dm-print-field" for="pp-dpi">Resolution<select id="pp-dpi"><option value="300">300 DPI</option><option value="600">600 DPI</option><option value="150">150 DPI</option></select></label>
+      </div></div>
+      <div class="dm-print-panel"><div class="dm-print-heading">Crop &amp; appearance</div><div class="dm-print-fields">
+      <label class="dm-print-field" for="pp-zoom">Zoom <output id="pp-zoom-value">100</output><input id="pp-zoom" type="range" min="100" max="300" value="100" step="1"></label><label class="dm-print-field" for="pp-x">Horizontal position <output id="pp-x-value">0</output><input id="pp-x" type="range" min="-100" max="100" value="0" step="1"></label><label class="dm-print-field" for="pp-y">Vertical position <output id="pp-y-value">0</output><input id="pp-y" type="range" min="-100" max="100" value="0" step="1"></label><label class="dm-print-field" for="pp-bright">Brightness <output id="pp-bright-value">100</output><input id="pp-bright" type="range" min="70" max="140" value="100" step="1"></label>
+      </div><label class="dm-print-check"><input id="pp-bg" type="checkbox"> Replace a plain, edge-connected background with white</label>
+      <div id="pp-bg-settings" class="hidden"><label class="dm-print-field" for="pp-tolerance">Background tolerance <output id="pp-tolerance-value">35</output><input id="pp-tolerance" type="range" min="10" max="100" value="35" step="1"></label><p class="dm-muted">Works on relatively uniform backgrounds only; inspect edges carefully. Does not detect faces or use AI.</p></div></div>
+      <div class="dm-print-panel"><div class="dm-print-heading">Print sheet</div><div class="dm-print-fields"><label class="dm-print-field" for="pp-paper">Paper size<select id="pp-paper"><option value="a4">A4 · 210 × 297 mm</option><option value="4x6">4 × 6 inch</option><option value="letter">Letter · 216 × 279 mm</option></select></label><label class="dm-print-field" for="pp-copies">Copies (0 = fill sheet)<input id="pp-copies" type="number" min="0" max="100" step="1" value="0"></label><label class="dm-print-field" for="pp-margin">Margin (mm)<input id="pp-margin" type="number" min="0" max="35" step="any" value="8"></label><label class="dm-print-field" for="pp-gap">Spacing (mm)<input id="pp-gap" type="number" min="0" max="25" step="any" value="3"></label><label class="dm-print-check"><input id="pp-marks" type="checkbox" checked> Cut outlines</label></div></div>
+    </div>
+  </div>
+  <div class="dm-phase-actions"><button id="btn-pp-jpg" type="button" class="dm-primary">Download photo JPG</button><button id="btn-pp-pdf" type="button" class="dm-primary">Download print PDF</button><button id="btn-pp-reset" type="button" class="dm-secondary">Reset</button></div>
+  <div id="pp-status" class="status-box text-sm rounded-xl p-4"></div>
+  <div class="dm-print-sheet-panel"><div class="dm-print-heading">Print sheet preview</div><canvas id="pp-sheet" aria-label="Passport photo sheet preview"></canvas><p class="dm-muted">Print the PDF at Actual size / 100%, not Fit to page. JPG dimensions are in pixels; the PDF preserves physical size.</p></div>
+</div></section>
+<section id="tool-id-card-print" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9h4v5H7zM14 9h4m-4 4h4m-11 4h11"/></svg>ID Card Print Maker</h3>
+<p class="dm-tool-description">Arrange images of existing cards for printing. No card details are generated or changed. Crop screenshots to the card edges first for accurate sizing.</p>
+<div class="dm-id-uploads"><div id="dz-id-front" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM5 16l5-5 4 4 2-2 3 3"/></svg></div><p id="id-front-label" class="text-gray-700 font-semibold">Drop front side / card image</p><p class="text-gray-500 text-sm">Drop an image or browse</p><input type="file" id="inp-id-front" accept="image/*" class="hidden"></div><div id="dz-id-back" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM5 16l5-5 4 4 2-2 3 3"/></svg></div><p id="id-back-label" class="text-gray-700 font-semibold">Drop back side (optional)</p><p class="text-gray-500 text-sm">Drop an image or browse</p><input type="file" id="inp-id-back" accept="image/*" class="hidden"></div></div>
+<div id="ctrl-id" class="hidden mt-4 space-y-3">
+<div class="dm-print-layout">
+<div class="dm-print-preview-panel"><div class="dm-print-heading">Print preview</div><canvas id="id-sheet" aria-label="Card print sheet preview"></canvas><p class="dm-muted">Front and back appear next to each other when both are selected.</p></div>
+<div class="dm-print-options">
+<div class="dm-print-panel"><div class="dm-print-heading">Card dimensions</div><div class="dm-print-fields">
+<label class="dm-print-field" for="id-preset">Size preset<select id="id-preset"><option value="85.6x53.98">ID-1 card · 85.6 × 53.98 mm</option><option value="custom">Custom dimensions</option></select></label>
+<label class="dm-print-field" for="id-width">Width (mm)<input id="id-width" type="number" min="15" max="190" step="any" value="85.6"></label><label class="dm-print-field" for="id-height">Height (mm)<input id="id-height" type="number" min="15" max="190" step="any" value="53.98"></label>
+<label class="dm-print-field" for="id-fit">Image fitting<select id="id-fit"><option value="contain">Fit without cropping</option><option value="cover">Fill (crop edges)</option></select></label>
+</div><div class="dm-phase-actions"><button id="id-rotate-front" type="button" class="dm-secondary">Rotate front</button><button id="id-rotate-back" type="button" class="dm-secondary">Rotate back</button><button id="id-remove-back" type="button" class="dm-secondary">Remove back</button></div></div>
+<div class="dm-print-panel"><div class="dm-print-heading">Print layout</div><div class="dm-print-fields"><label class="dm-print-field" for="id-paper">Paper size<select id="id-paper"><option value="a4">A4 · 210 × 297 mm</option><option value="4x6">4 × 6 inch</option><option value="letter">Letter · 216 × 279 mm</option></select></label><label class="dm-print-field" for="id-copies">Copies (0 = fill sheet)<input id="id-copies" type="number" min="0" max="100" step="1" value="0"></label><label class="dm-print-field" for="id-margin">Margin (mm)<input id="id-margin" type="number" min="0" max="35" step="any" value="8"></label><label class="dm-print-field" for="id-gap">Spacing (mm)<input id="id-gap" type="number" min="0" max="25" step="any" value="3"></label><label class="dm-print-check"><input id="id-marks" type="checkbox" checked> Cut outlines</label></div><p class="dm-muted">Copies means complete card sets. If a pair does not fit across the sheet, it is stacked vertically. Custom dimensions are not official document specifications.</p></div>
+</div></div>
+<div class="dm-phase-actions"><button id="btn-id-pdf" type="button" class="dm-primary">Download print PDF</button><button id="btn-id-reset" type="button" class="dm-secondary">Reset</button></div><div id="id-status" class="status-box text-sm rounded-xl p-4"></div>
+<p class="dm-muted">Print at Actual size / 100%. This is a print layout tool for existing card images, not a replacement for an original or official ID.</p>
+</div></section>
+<section id="tool-ocr" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M12 9v7"/></svg>OCR — Image / PDF to Text</h3>
+<p class="dm-tool-description">Extract printed English and Hindi text from screenshots, photos or PDFs. The recognition engine runs locally; its language models need an internet connection on first use.</p>
+<div id="dz-ocr" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM5 16l5-5 4 4 2-2 3 3"/></svg></div><p id="ocr-label" class="text-gray-700 font-semibold">Drop images or a PDF here</p><p class="text-gray-500 text-sm">Drop a file or click to browse</p><input type="file" id="inp-ocr" accept="image/*,application/pdf" multiple class="hidden"></div>
+<div id="ctrl-ocr" class="hidden mt-4 space-y-3">
+<div id="ocr-queue"></div>
+<div class="dm-phase-settings">
+<div class="dm-phase-field"><label for="ocr-lang">Recognition language</label><select id="ocr-lang"><option value="eng">English</option><option value="hin">Hindi — हिन्दी</option><option value="eng+hin" selected>English + Hindi</option></select></div>
+<div class="dm-phase-field"><label for="ocr-pages">PDF pages (optional)</label><input id="ocr-pages" type="text" placeholder="All pages, e.g. 1, 3-5"><p class="dm-muted">Applied to each PDF. Limit 50 pages/images per run.</p></div>
+<div class="dm-phase-field"><label for="ocr-mode">Recognition mode</label><select id="ocr-mode"><option value="auto">Automatic document layout</option><option value="6">Single block of text</option><option value="11">Sparse text / screenshots</option></select></div>
+</div>
+<div class="dm-phase-actions"><button type="button" id="btn-ocr-run" class="dm-primary">Extract text</button><button type="button" id="btn-ocr-cancel" class="dm-secondary hidden">Stop after current page</button><button type="button" id="btn-ocr-reset" class="dm-secondary">Reset</button></div>
+<progress id="ocr-progress" class="dm-progress hidden" max="100" value="0" aria-label="OCR progress"></progress>
+<div id="ocr-status" class="status-box text-sm rounded-xl p-4"></div>
+<div id="ocr-output-panel" class="dm-ocr-output hidden"><div class="dm-ocr-heading"><label for="ocr-output">Extracted text — editable</label><span id="ocr-count" class="dm-muted"></span></div><textarea id="ocr-output" spellcheck="false" rows="12" placeholder="Recognized text will appear here"></textarea><div class="dm-phase-actions"><button type="button" id="btn-ocr-copy" class="dm-secondary">Copy text</button><button type="button" id="btn-ocr-txt" class="dm-primary">Download TXT</button></div><p class="dm-muted">Review names, numbers and Hindi spelling against the source. Handwriting, blur and complex layouts may reduce accuracy.</p></div>
+</div></section>
+<section id="tool-document-scanner" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 7h8v10H8zM2 12h20"/></svg>Document Scanner</h3>
+<p class="dm-tool-description">Straighten photographed documents, reduce uneven lighting and assemble scanned pages into a PDF.</p>
+<div id="dz-scan" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM5 16l5-5 4 4 2-2 3 3"/></svg></div><p id="scan-label" class="text-gray-700 font-semibold">Drop a document photo here</p><p class="text-gray-500 text-sm">Drop a file or click to browse</p><input type="file" id="inp-scan" accept="image/*"  class="hidden"></div>
+<div id="ctrl-scan" class="hidden mt-4 space-y-3">
+<div class="dm-scan-grid">
+<div class="dm-print-preview-panel"><div class="dm-print-heading">Original — drag the four corners</div><canvas id="scan-source" aria-label="Document crop with adjustable corners"></canvas><div class="dm-phase-actions"><button id="scan-detect" type="button" class="dm-secondary">Suggest edges</button><button id="scan-rotate" type="button" class="dm-secondary">Rotate 90°</button><button id="scan-full" type="button" class="dm-secondary">Full image</button></div>
+<details class="dm-corner-details"><summary>Fine-tune corners</summary><div class="dm-print-fields"><label class="dm-print-field">Corner<select id="scan-corner"><option value="0">Top left</option><option value="1">Top right</option><option value="2">Bottom right</option><option value="3">Bottom left</option></select></label><label class="dm-print-field">Horizontal<input id="scan-x" type="range" min="0" max="1000" value="0"></label><label class="dm-print-field">Vertical<input id="scan-y" type="range" min="0" max="1000" value="0"></label></div></details>
+</div>
+<div class="dm-print-preview-panel"><div class="dm-print-heading">Corrected preview</div><canvas id="scan-preview" aria-label="Corrected document preview"></canvas><p class="dm-muted">Review the corners and clarity before saving.</p></div>
+</div>
+<div class="dm-print-panel"><div class="dm-print-heading">Enhancement</div><div class="dm-scan-options">
+<label class="dm-print-field">Filter<select id="scan-filter"><option value="color">Enhanced color</option><option value="gray">Grayscale</option><option value="bw">Black and white</option></select></label>
+<label class="dm-print-field">Brightness <output id="scan-bright-value">100%</output><input id="scan-bright" type="range" min="60" max="150" value="100"></label>
+<label class="dm-print-field">Contrast <output id="scan-contrast-value">110%</output><input id="scan-contrast" type="range" min="70" max="180" value="110"></label>
+<label class="dm-print-field">Output quality<select id="scan-quality"><option value="2200">High — up to 2200 px</option><option value="1600">Standard — up to 1600 px</option><option value="1000">Small — up to 1000 px</option></select></label>
+<label class="dm-print-field">PDF page size<select id="scan-paper"><option value="a4">A4 (fit)</option><option value="letter">Letter (fit)</option><option value="auto">Match image ratio</option></select></label>
+<label class="dm-print-check"><input id="scan-shadow" type="checkbox" checked> Reduce uneven lighting</label>
+</div></div>
+<div class="dm-phase-actions"><button id="btn-scan-jpg" type="button" class="dm-primary">Download JPG</button><button id="btn-scan-add" type="button" class="dm-primary">Add to scan pages</button><button id="btn-scan-reset" type="button" class="dm-secondary">Clear all</button></div>
+<div id="scan-status" class="status-box text-sm rounded-xl p-4"></div>
+</div>
+<div id="scan-pages-panel" class="dm-print-panel hidden mt-4"><div class="dm-print-heading">Scan pages <span id="scan-page-count"></span></div><p class="dm-muted">Add each corrected photo, then choose another image above. Reorder or remove pages before export.</p><div id="scan-pages" class="dm-scan-pages"></div><div class="dm-phase-actions"><button type="button" id="btn-scan-pdf" class="dm-primary">Download combined PDF</button><button type="button" id="btn-scan-clear-pages" class="dm-secondary">Clear pages</button></div></div>
+</section>
+<section id="tool-pdf-edit" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl"><h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4zM16 3v5h4M8 13h8m-8 4h5"/></svg>PDF Watermark &amp; Page Numbers</h3><p class="dm-tool-description">Add a text watermark, page numbering or both without rasterizing the existing document. This is not an original-text editor or a secure redaction tool.</p><div id="dz-pe" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5"/></svg></div><p id="pe-label" class="text-gray-700 font-semibold">Drop a PDF here</p><p class="text-gray-500 text-sm">Drop a file or click to browse</p><input type="file" id="inp-pe" accept="application/pdf"  class="hidden"></div>
+<div id="ctrl-pe" class="hidden mt-4 space-y-3">
+<div class="dm-phase-field"><label for="pe-pages">Apply to pages</label><input id="pe-pages" type="text" placeholder="All pages, e.g. 1, 3-5"><p class="dm-muted">Blank = all pages.</p></div>
+<div class="dm-phase-settings">
+<div class="dm-print-panel"><label class="dm-print-check"><input id="pe-watermark" type="checkbox" checked> Add text watermark</label><div id="pe-watermark-options" class="dm-print-fields mt-2"><label class="dm-print-field dm-wide">Watermark text<input type="text" id="pe-text" value="CONFIDENTIAL" maxlength="160"></label><label class="dm-print-field" for="pe-font">Font size (pt)<input id="pe-font" type="number" min="8" max="120" step="1" value="42"></label><label class="dm-print-field" for="pe-opacity">Opacity (%)<input id="pe-opacity" type="number" min="5" max="100" step="1" value="20"></label><label class="dm-print-field" for="pe-angle">Angle (°)<input id="pe-angle" type="number" min="-90" max="90" step="1" value="35"></label><label class="dm-print-field" for="pe-color">Color<select id="pe-color"><option value="gray">Gray</option><option value="black">Black</option><option value="red">Red</option><option value="blue">Blue</option></select></label><label class="dm-print-field" for="pe-position">Position<select id="pe-position"><option value="center">Center</option><option value="top">Top center</option><option value="bottom">Bottom center</option></select></label></div></div>
+<div class="dm-print-panel"><label class="dm-print-check"><input id="pe-number" type="checkbox"> Add page numbers</label><div id="pe-number-options" class="dm-print-fields mt-2 hidden"><label class="dm-print-field" for="pe-number-pos">Position<select id="pe-number-pos"><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-center">Top center</option></select></label><label class="dm-print-field" for="pe-start">First number<input id="pe-start" type="number" min="0" max="100000" step="1" value="1"></label><label class="dm-print-field" for="pe-number-size">Font size (pt)<input id="pe-number-size" type="number" min="6" max="32" step="1" value="11"></label><label class="dm-print-field" for="pe-format">Format<select id="pe-format"><option value="number">1</option><option value="page">Page 1</option><option value="total">1 / total</option></select></label></div><p class="dm-muted mt-2">Numbers follow the original page order. Latin/WinAnsi text supported; complex scripts are not supported by the built-in font.</p></div>
+</div><div class="dm-warning">Editing may invalidate existing digital signatures. Keep the original file.</div>
+<div class="dm-phase-actions"><button id="btn-pe-run" type="button" class="dm-primary">Apply changes</button><button id="btn-pe-reset" type="button" class="dm-secondary">Reset</button><button id="btn-pe-cancel" type="button" class="dm-secondary hidden">Cancel</button></div><progress id="pe-progress" class="dm-progress hidden" max="100" value="0" aria-label="PDF editing progress"></progress><div id="pe-status" class="status-box text-sm rounded-xl p-4"></div><div id="pe-results" class="dm-results"></div>
+</div></section>
+<section id="tool-image-convert" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl"><h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h14v11H3zM7 12l3-3 4 4m4-3 3 3-3 3m3-3h-5M7 19h10"/></svg>Image Format Converter</h3><p class="dm-tool-description">Convert images in batches to JPG, PNG or WebP. Resize if needed and download individually or as a ZIP.</p><div id="dz-ic" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5"/></svg></div><p id="ic-label" class="text-gray-700 font-semibold">Drop images here</p><p class="text-gray-500 text-sm">Drop a file or click to browse</p><input type="file" id="inp-ic" accept="image/*" multiple class="hidden"></div>
+<div id="ctrl-ic" class="hidden mt-4 space-y-3"><div id="ic-queue"></div>
+<div class="dm-phase-settings"><div class="dm-print-panel"><div class="dm-print-heading">Output format</div><div class="dm-print-fields"><label class="dm-print-field" for="ic-format">Convert to<select id="ic-format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label><label class="dm-print-field" for="ic-quality">Quality (%)<input id="ic-quality" type="number" min="10" max="100" step="1" value="92"></label></div><p id="ic-format-note" class="dm-muted mt-2">JPG uses a white background for transparent pixels.</p></div>
+<div class="dm-print-panel"><div class="dm-print-heading">Optional resize</div><div class="dm-print-fields"><label class="dm-print-field" for="ic-width">Max width (px, 0 = original)<input id="ic-width" type="number" min="0" max="8000" step="1" value="0"></label><label class="dm-print-field" for="ic-height">Max height (px, 0 = original)<input id="ic-height" type="number" min="0" max="8000" step="1" value="0"></label></div><p class="dm-muted mt-2">Aspect ratio is preserved. Images are not upscaled; output limited to 16 megapixels and 8000 px per edge.</p></div></div>
+<div class="dm-phase-actions"><button id="btn-ic-run" type="button" class="dm-primary">Convert images</button><button id="btn-ic-zip" type="button" class="dm-secondary hidden">Download ZIP</button><button id="btn-ic-reset" type="button" class="dm-secondary">Reset</button><button id="btn-ic-cancel" type="button" class="dm-secondary hidden">Cancel</button></div><progress id="ic-progress" class="dm-progress hidden" max="100" value="0" aria-label="Image conversion progress"></progress><div id="ic-status" class="status-box text-sm rounded-xl p-4"></div><div id="ic-results" class="dm-results"></div><p class="dm-muted">Animated images are converted to a still frame. Most original image metadata is removed; supported source formats depend on your browser.</p></div></section>
+        <section id="docmint-tip" class="rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl animate-fade-in bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
           <div class="flex items-start gap-4">
             <div class="animate-float">
               <svg class="w-12 h-12 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1099,12 +1254,19 @@
     <script type="module" src="js/mergePdf.js"></script>
     <script type="module" src="js/imageCompress.js"></script>
     <script type="module" src="js/organizePdf.js"></script>
+    <script type="module" src="js/pdfCompress.js"></script>
+    <script type="module" src="js/splitPdf.js"></script>
+    <script type="module" src="js/printMaker.js"></script>
+    <script type="module" src="js/ocr.js"></script>
+    <script type="module" src="js/documentScanner.js"></script>
+    <script type="module" src="js/advancedTools.js"></script>
+    <script type="module" src="js/offline.js"></script>
     
   
 
   <button id="scrollTopBtn" title="Go to Tools"
   class="fixed bottom-6 right-6 bg-gradient-to-r from-emerald-500 to-teal-500 text-white 
-  p-4 rounded-full shadow-xl hover:shadow-2xl hover:scale-110 transition-all duration-300 
+  p-4 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 
   hidden z-50 backdrop-blur-sm border border-white/20">
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" 
     stroke-width="2.5" stroke="currentColor" class="w-6 h-6 animate-pulse">
@@ -1112,93 +1274,15 @@
   </svg>
 </button>
 
-      <script>
-      // Enhanced dropzone interactions
-      document.addEventListener('DOMContentLoaded', function() {
-        const dropzones = document.querySelectorAll('.dropzone');
-        
-        dropzones.forEach(zone => {
-          zone.addEventListener('dragenter', (e) => {
-            e.preventDefault();
-            zone.classList.add('drag-over');
-          });
-          
-          zone.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            if (e.target === zone) {
-              zone.classList.remove('drag-over');
-            }
-          });
-          
-          zone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-          });
-          
-          zone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            zone.classList.remove('drag-over');
-          });
-        });
-        
-        // Auto-scroll to drop area when clicking a tool button
-        const toolButtons = document.querySelectorAll('.tool-btn');
-        toolButtons.forEach(btn => {
-          btn.addEventListener('click', function() {
-            const targetId = this.getAttribute('data-target');
-            const targetSection = document.getElementById(targetId);
-            
-            if (targetSection) {
-              // Small delay to let the section become visible first
-              setTimeout(() => {
-                const dropzone = targetSection.querySelector('.dropzone');
-                if (dropzone) {
-                  dropzone.scrollIntoView({ 
-                    behavior: 'smooth', 
-                    block: 'center' 
-                  });
-                }
-              }, 100);
-            }
-          });
-        });
-      });
-
-      const scrollTopBtn = document.getElementById("scrollTopBtn");
-
-  // Show button when scrolled down
+<script>
+  const scrollTopBtn = document.getElementById("scrollTopBtn");
   window.addEventListener("scroll", () => {
-    if (window.scrollY > 400) {
-      scrollTopBtn.classList.remove("hidden");
-    } else {
-      scrollTopBtn.classList.add("hidden");
-    }
-  });
-
-
-// Scroll to top
+    scrollTopBtn.classList.toggle("hidden", window.scrollY <= 400);
+  }, { passive: true });
   scrollTopBtn.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
-
-// Mobile Tools button - scroll to sidebar with offset for header
-  const mobileToolsBtn = document.getElementById("mobile-show-tools");
-  if (mobileToolsBtn) {
-    mobileToolsBtn.addEventListener("click", () => {
-      const sidebar = document.querySelector("aside");
-      if (sidebar) {
-        const headerHeight = document.querySelector("header").offsetHeight;
-        const sidebarTop = sidebar.getBoundingClientRect().top + window.pageYOffset;
-        const offsetPosition = sidebarTop - headerHeight - 20; // 20px extra spacing
-        
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: "smooth"
-        });
-      }
-    });
-  }
-
-    </script>
+</script>
 
   </body>
 </html>

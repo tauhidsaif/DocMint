@@ -2,7 +2,9 @@ import {
   wireDrop,
   nextFrame,
   showAlert,
-  ensureJsZip
+  ensureJsZip,
+  mountFileQueue,
+  lockToolOptions
 } from "./main.js";
 
 console.log("Loaded: Image Resize/Compress Tool");
@@ -33,26 +35,24 @@ if (!dzCompress || !inpCompress) {
 } else {
   wireDrop(dzCompress, inpCompress);
 
-  inpCompress.addEventListener("change", () => {
+  const queue = mountFileQueue(inpCompress, document.getElementById("compress-queue"), file => file.type.startsWith("image/"), files => {
     clearOutput();
-    compressFiles = Array.from(inpCompress.files || []).filter(file =>
-      file.type.startsWith("image/")
-    );
+    compressFiles = files;
 
     if (!compressFiles.length) {
       ctrlCompress.classList.add("hidden");
-      if (inpCompress.files?.length) showAlert("Select valid image files.", "error");
+      compressStatus.textContent = "";
       return;
     }
 
     ctrlCompress.classList.remove("hidden");
     compressStatus.textContent = compressFiles.length + " image(s) ready to process.";
-    renderInputList();
+
   });
 
   btnCompressReset?.addEventListener("click", () => {
     if (btnCompress.disabled) return;
-    inpCompress.value = "";
+    queue.reset();
     compressFiles = [];
     clearOutput();
     compressList.innerHTML = "";
@@ -60,6 +60,12 @@ if (!dzCompress || !inpCompress) {
     ctrlCompress.classList.add("hidden");
   });
 
+  ctrlCompress.addEventListener("change", event => {
+    if (!inpCompress.disabled && event.target.matches("input, select") && compressedResults.length) {
+      clearOutput();
+      compressStatus.textContent = "Settings changed. Compress again to update the results.";
+    }
+  });
   btnCompress?.addEventListener("click", processImages);
   btnCompressZip?.addEventListener("click", downloadZip);
 }
@@ -76,22 +82,6 @@ function createObjectUrl(blob) {
   const url = URL.createObjectURL(blob);
   objectUrls.add(url);
   return url;
-}
-
-function renderInputList() {
-  compressList.innerHTML = "";
-  for (const file of compressFiles) {
-    const row = document.createElement("div");
-    row.className = "flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3";
-    const name = document.createElement("div");
-    name.className = "min-w-0 flex-1 truncate text-sm font-medium text-gray-800";
-    name.textContent = file.name;
-    const size = document.createElement("span");
-    size.className = "shrink-0 text-xs text-gray-500";
-    size.textContent = formatBytes(file.size);
-    row.append(name, size);
-    compressList.appendChild(row);
-  }
 }
 
 async function processImages() {
@@ -131,6 +121,7 @@ async function processImages() {
   btnCompressReset.disabled = true;
   btnCompressZip.disabled = true;
   inpCompress.disabled = true;
+  lockToolOptions(ctrlCompress, true);
   clearOutput();
 
   let failures = 0;
@@ -170,7 +161,7 @@ async function processImages() {
           usedOutputNames
         );
         compressList.appendChild(
-          makeResultCard(file, scaled.newW, scaled.newH, result, targetBytes, url, outputName)
+          makeResultCard(file, Math.max(1, Math.round(scaled.newW * result.scale)), Math.max(1, Math.round(scaled.newH * result.scale)), result, targetBytes, url, outputName)
         );
         compressedResults.push({ name: outputName, blob: result.blob });
       } catch (error) {
@@ -194,6 +185,7 @@ async function processImages() {
     btnCompress.disabled = false;
     btnCompressReset.disabled = false;
     inpCompress.disabled = false;
+    lockToolOptions(ctrlCompress, false);
   }
 }
 
@@ -357,10 +349,11 @@ function makeResultCard(file, width, height, result, targetBytes, url, outputNam
   name.textContent = file.name;
   const dimensions = document.createElement("div");
   dimensions.className = "mt-1 text-xs text-gray-500";
-  dimensions.textContent = width + " × " + height + " px";
+  dimensions.textContent = width + " × " + height + " px" + (result.scale < 1 ? " · reduced to fit target" : "");
   const size = document.createElement("div");
   size.className = "mt-1 text-xs font-semibold text-emerald-700";
-  size.textContent = formatBytes(result.blob.size) +
+  if (targetBytes && !result.reached) size.className = "mt-1 text-xs font-semibold text-amber-700";
+  size.textContent = formatBytes(file.size) + " → " + formatBytes(result.blob.size) +
     (targetBytes ? (result.reached ? " · within target" : " · target not reached") : "");
   info.append(name, dimensions, size);
   row.append(preview, info);
@@ -382,6 +375,7 @@ async function downloadZip() {
   btnCompress.disabled = true;
   btnCompressReset.disabled = true;
   inpCompress.disabled = true;
+  lockToolOptions(ctrlCompress, true);
   try {
     compressStatus.textContent = "Loading ZIP tools…";
     const JSZip = await ensureJsZip();
@@ -412,6 +406,7 @@ async function downloadZip() {
     btnCompress.disabled = false;
     btnCompressReset.disabled = false;
     inpCompress.disabled = false;
+    lockToolOptions(ctrlCompress, false);
   }
 }
 

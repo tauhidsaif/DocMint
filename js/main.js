@@ -5,57 +5,120 @@ const buttons = Array.from(document.querySelectorAll(".tool-btn"));
 const sections = Array.from(document.querySelectorAll(".tool"));
 const content = document.getElementById("content");
 
+const home = document.getElementById("home-section");
+const workspace = document.getElementById("docmint-workspace");
+const sidebar = document.getElementById("docmint-sidebar");
+const sidebarButton = document.getElementById("mobile-show-tools");
+const narrow = window.matchMedia("(max-width: 767px)");
+const validTools = new Set(sections.map(section => section.id));
+let activeTool = "";
+function setSidebar(open) {
+  workspace?.classList.toggle("dm-sidebar-closed", !open);
+  sidebarButton?.setAttribute("aria-expanded", String(open));
+  sidebar?.toggleAttribute("inert", !open);
+}
+setSidebar(!narrow.matches);
+narrow.addEventListener("change", event => setSidebar(!event.matches));
+sidebarButton?.addEventListener("click", () => {
+  const open = workspace?.classList.contains("dm-sidebar-closed");
+  setSidebar(Boolean(open));
+  if (open && narrow.matches) sidebar?.scrollIntoView({ block: "nearest", behavior: "instant" });
+});
+function renderRoute(id, navigate = false) {
+  activeTool = validTools.has(id) ? id : "";
+  sections.forEach(section => section.classList.toggle("hidden", section.id !== activeTool));
+  home?.classList.toggle("hidden", Boolean(activeTool));
+  content?.classList.toggle("dm-tool-active", Boolean(activeTool));
+  buttons.forEach(button => {
+    if (button.dataset.target === activeTool) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  if (navigate) {
+    if (narrow.matches) setSidebar(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    content?.focus({ preventScroll: true });
+  }
+}
 function showTool(id) {
-  sections.forEach((s) => s.classList.add("hidden"));
-  document.getElementById("home-section")?.classList.add("hidden"); // ⬅️ add this
-  const el = document.getElementById(id);
-  if (el) el.classList.remove("hidden");
-  buttons.forEach((b) => {
-    if (b.dataset.target === id) b.setAttribute("aria-current", "page");
-    else b.removeAttribute("aria-current");
-  });
-  content?.scrollIntoView({
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    block: "start"
-  });
+  if (!validTools.has(id)) return;
+  if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  renderRoute(id, true);
 }
-// Go Home function (works for logo, title, and subtitle)
 function goHome() {
-  sections.forEach((s) => s.classList.add("hidden"));
-  document.getElementById("home-section")?.classList.remove("hidden");
-  buttons.forEach((b) => b.removeAttribute("aria-current"));
-  window.scrollTo({
-    top: 0,
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+  if (location.hash) history.pushState(null, "", location.pathname + location.search);
+  renderRoute("", true);
+}
+function syncRoute() { renderRoute(location.hash.slice(1)); }
+window.addEventListener("popstate", syncRoute);
+window.addEventListener("hashchange", syncRoute);
+syncRoute();
+const homeLink = document.getElementById("go-home-container");
+homeLink?.setAttribute("role", "button");
+homeLink?.setAttribute("tabindex", "0");
+homeLink?.addEventListener("click", goHome);
+homeLink?.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); goHome(); }
+});
+document.getElementById("go-home-logo")?.addEventListener("click", goHome);
+buttons.forEach(button => button.addEventListener("click", () => showTool(button.dataset.target)));
+document.querySelectorAll("[data-quick-target]").forEach(card =>
+  card.addEventListener("click", () => showTool(card.dataset.quickTarget)));
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault(); setSidebar(true); document.getElementById("search")?.focus();
+  }
+});
+document.addEventListener("paste", event => {
+  if (event.target.closest?.("input:not([type=file]), textarea, [contenteditable=true]")) return;
+  const files = Array.from(event.clipboardData?.files || []);
+  const images = files.filter(file => file.type.startsWith("image/"));
+  if (!images.length) {
+    for (const item of Array.from(event.clipboardData?.items || [])) {
+      if (item.kind === "file" && item.type.startsWith("image/")) {
+        const file = item.getAsFile(); if (file) images.push(file);
+      }
+    }
+  }
+  if (!images.length) return;
+  if (!activeTool) showTool("tool-images-to-pdf");
+  const input = document.getElementById(activeTool)?.querySelector('input[type="file"][accept*="image/*"]');
+  if (!input || input.disabled) return;
+  event.preventDefault();
+  assignFiles(input, images);
+});
+// Remember only non-sensitive tool settings, never filenames or documents.
+const settingsIds = ["img-page", "img-fitmode", "desired-size", "desired-unit", "compress-width", "compress-height", "compress-unit-width", "compress-unit-height", "compress-target", "compress-target-unit", "ocr-lang", "ocr-mode"];
+for (const id of settingsIds) {
+  const input = document.getElementById(id);
+  if (!input) continue;
+  try {
+    const saved = localStorage.getItem("docmint.setting." + id);
+    if (saved !== null && (input.tagName !== "SELECT" || Array.from(input.options).some(option => option.value === saved))) input.value = saved;
+  } catch {}
+  input.addEventListener("change", () => {
+    try { localStorage.setItem("docmint.setting." + id, input.value); } catch {}
   });
 }
-
-// Wait until DOM is ready, then attach all 3 click listeners
-document.addEventListener("DOMContentLoaded", () => {
-  const logo = document.getElementById("go-home-logo");
-  const container = document.getElementById("go-home-container");
-  const title = document.getElementById("go-home");
-
-  logo?.addEventListener("click", goHome);
-  container?.addEventListener("click", goHome);
-  title?.addEventListener("click", goHome);
-});
-
-
-// Add click handlers safely
-buttons.forEach((b) => {
-  b.addEventListener("click", () => {
-    const target = b.dataset.target;
-    if (target) showTool(target);
-  });
-});
-
-// Quick-start cards on the home screen
-document.querySelectorAll("[data-quick-target]").forEach((card) => {
-  card.addEventListener("click", () => {
-    const target = card.dataset.quickTarget;
-    if (target) showTool(target);
-  });
+document.querySelectorAll("[data-preset-for]").forEach(group => {
+  const label = document.createElement("span");
+  label.textContent = "Quick size:";
+  group.append(label);
+  for (const kb of [20, 50, 100, 200, 500, 1024]) {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = kb === 1024 ? "1 MB" : kb + " KB";
+    button.addEventListener("click", () => {
+      if (group.closest(".tool")?.querySelector('input[type="file"]')?.disabled) return;
+      const target = document.getElementById(group.dataset.presetFor);
+      const unit = document.getElementById(group.dataset.unit);
+      const mode = document.getElementById(group.dataset.mode);
+      if (!target || !unit) return;
+      if (mode) { mode.checked = true; mode.dispatchEvent(new Event("change", { bubbles: true })); }
+      target.value = kb === 1024 ? "1" : String(kb);
+      unit.value = group.dataset.unit === "desired-unit" ? (kb === 1024 ? "MB" : "KB") : (kb === 1024 ? "mb" : "kb");
+      for (const element of [target, unit]) element.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    group.append(button);
+  }
 });
 
 // ---------- Search filter ----------
@@ -70,7 +133,7 @@ if (search) {
     const query = search.value.trim().toLowerCase();
     let visible = 0;
     buttons.forEach((button) => {
-      const matches = button.textContent.toLowerCase().includes(query);
+      const matches = (button.textContent + " " + (button.dataset.keywords || "")).toLowerCase().includes(query);
       button.classList.toggle("hidden", !matches);
       if (matches) visible++;
     });
@@ -162,10 +225,10 @@ export function wireDrop(dz, input) {
   if (!dz.hasAttribute("aria-label")) dz.setAttribute("aria-label", "Choose files or drop them here");
 
   dz.addEventListener("click", (event) => {
-    if (event.target !== input) input.click();
+    if (event.target !== input && !input.disabled) input.click();
   });
   dz.addEventListener("keydown", (event) => {
-    if (event.target === dz && (event.key === "Enter" || event.key === " ")) {
+    if (!input.disabled && event.target === dz && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       input.click();
     }
@@ -174,30 +237,133 @@ export function wireDrop(dz, input) {
   ["dragenter", "dragover"].forEach((eventName) =>
     dz.addEventListener(eventName, (event) => {
       event.preventDefault();
-      dz.classList.add("bg-emerald-100", "border-emerald-500");
+      if (!input.disabled) dz.classList.add("drag-over");
     })
   );
   ["dragleave", "drop"].forEach((eventName) =>
     dz.addEventListener(eventName, (event) => {
       event.preventDefault();
-      if (eventName === "drop" || event.target === dz) {
-        dz.classList.remove("bg-emerald-100", "border-emerald-500");
-      }
+      if (eventName === "drop" || !(event.relatedTarget instanceof Node) || !dz.contains(event.relatedTarget)) dz.classList.remove("drag-over");
     })
   );
   dz.addEventListener("drop", (event) => {
     const files = event.dataTransfer?.files;
-    if (!files?.length) return;
-    try {
-      input.files = files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    } catch (error) {
-      console.error("Could not read dropped files:", error);
-      showAlert("Your browser could not read those dropped files. Please browse for them instead.", "error");
-    }
+    if (!files?.length || input.disabled) return;
+    assignFiles(input, Array.from(files));
   });
 }
 
+
+function assignFiles(input, files) {
+  if (input.disabled) return false;
+  try {
+    const transfer = new DataTransfer();
+    const accepts = input.accept.split(",").map(value => value.trim());
+    const valid = files.filter(file => accepts.some(value =>
+      value === "image/*" ? file.type.startsWith("image/") :
+      value === "application/pdf" ? file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf") :
+      value.startsWith(".") ? file.name.toLowerCase().endsWith(value.toLowerCase()) : value === file.type
+    ));
+    if (!valid.length) { showAlert("Choose a supported file type.", "warning"); return false; }
+    (input.multiple ? valid : valid.slice(0, 1)).forEach(file => transfer.items.add(file));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  } catch (error) { showAlert("Could not read these files. Please browse for them instead.", "error"); return false; }
+}
+
+// Explicit local tool chaining. Files are kept in browser memory, never uploaded.
+export function sendToTool(toolId, blob, filename) {
+  const section=document.getElementById(toolId),input=section?.querySelector('input[type="file"]');
+  if(!input||!validTools.has(toolId)){showAlert("This tool is unavailable.","warning");return false;}
+  if(input.disabled){showAlert("The destination tool is busy.","warning");return false;}
+  if(!window.confirm("Open this result in the next tool? It may replace a single-file selection or append to a batch."))return false;
+  const file=new File([blob],filename,{type:blob.type});
+  if(!assignFiles(input,[file]))return false;
+  showTool(toolId);return true;
+}
+export function resultToolActions(blob,filename) {
+  const choices=blob.type==="application/pdf"?
+    [["tool-pdf-compress","Compress"],["tool-split-pdf","Split"],["tool-pdf-edit","Watermark / number"],["tool-ocr","OCR"]]:
+    blob.type.startsWith("image/")?
+    [["tool-image-compress","Resize / compress"],["tool-images-to-pdf","Make PDF"],["tool-ocr","OCR"],["tool-passport-photo","Photo maker"]]:[];
+  const host=document.createElement("div");host.className="dm-next-tools";
+  const current=location.hash.slice(1),options=choices.filter(([id])=>id!==current);
+  if(!options.length)return host;
+  const label=document.createElement("span");label.textContent="Next tool:";
+  host.append(label);
+  for(const [id,title] of options){
+    const b=document.createElement("button");b.type="button";b.textContent=title;b.addEventListener("click",()=>sendToTool(id,blob,filename));host.append(b);
+  }
+  return host;
+}
+
+// Ordered in-memory queue. Repeated selections append, and Reset clears everything.
+export function mountFileQueue(input, host, accept, onChange) {
+  let files = [];
+  const fieldset = document.createElement("fieldset");
+  fieldset.className = "dm-file-queue";
+  const heading = document.createElement("div");
+  heading.className = "dm-queue-heading";
+  const title = document.createElement("strong");
+  const add = document.createElement("button");
+  add.type = "button"; add.textContent = "+ Add files";
+  add.addEventListener("click", () => { if (!input.disabled) input.click(); });
+  heading.append(title, add);
+  const list = document.createElement("ol");
+  fieldset.append(heading, list); host.replaceChildren(fieldset);
+  const observer = new MutationObserver(() => { fieldset.disabled = input.disabled; });
+  fieldset.disabled = input.disabled;
+  observer.observe(input, { attributes: true, attributeFilter: ["disabled"] });
+  function render() {
+    title.textContent = files.length + " selected";
+    list.replaceChildren();
+    files.forEach((file, index) => {
+      const row = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "dm-queue-name"; name.textContent = (index + 1) + ". " + file.name;
+      name.title = file.name;
+      const size = document.createElement("small"); size.textContent = toMB(file.size);
+      row.append(name, size);
+      for (const [text, label, disabled, action] of [
+        ["↑", "Move up", index === 0, () => { [files[index-1], files[index]] = [files[index], files[index-1]]; }],
+        ["↓", "Move down", index === files.length-1, () => { [files[index+1], files[index]] = [files[index], files[index+1]]; }],
+        ["×", "Remove", false, () => files.splice(index, 1)]
+      ]) {
+        const button = document.createElement("button");
+        button.type = "button"; button.textContent = text; button.disabled = disabled;
+        button.setAttribute("aria-label", label + " " + file.name);
+        button.addEventListener("click", () => { if (input.disabled) return; action(); notify(); });
+        row.append(button);
+      }
+      list.append(row);
+    });
+  }
+  function notify() { render(); onChange(files.slice()); }
+  input.addEventListener("change", () => {
+    if (input.disabled) return;
+    const incoming = Array.from(input.files || []).filter(accept);
+    input.value = "";
+    if (!incoming.length) { showAlert("Choose a supported file type.", "warning"); return; }
+    files.push(...incoming); notify();
+  });
+  render();
+  return { reset() { files = []; input.value = ""; render(); } };
+}
+
+// Disable editable options while a conversion is running. Keep previous disabled state.
+export function lockToolOptions(section, locked) {
+  if (!section) return;
+  for (const el of section.querySelectorAll('input:not([type="file"]), select, .dm-presets button')) {
+    if (locked) {
+      if (!el.hasAttribute("data-dm-was-disabled")) el.setAttribute("data-dm-was-disabled", String(el.disabled));
+      el.disabled = true;
+    } else if (el.hasAttribute("data-dm-was-disabled")) {
+      el.disabled = el.getAttribute("data-dm-was-disabled") === "true";
+      el.removeAttribute("data-dm-was-disabled");
+    }
+  }
+}
 
 // ---------- Beautiful Alert System ----------
 export function showAlert(message, type = 'success', duration = 4000) {
@@ -228,11 +394,14 @@ export function showAlert(message, type = 'success', duration = 4000) {
     </button>
   `;
 
+  alert.setAttribute("role", type === "error" ? "alert" : "status");
+  document.querySelectorAll(".docmint-alert").forEach(old => old.remove());
   document.body.appendChild(alert);
 
   // Close button handler
   const closeBtn = alert.querySelector('.docmint-alert-close');
   const removeAlert = () => {
+    if (!alert.isConnected || alert.classList.contains("removing")) return;
     alert.classList.add('removing');
     setTimeout(() => alert.remove(), 300);
   };
