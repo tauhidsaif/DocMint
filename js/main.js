@@ -162,8 +162,49 @@ function filterTools() {
   emptyState.classList.toggle("hidden", visible > 0);
   favouriteDivider.classList.toggle("hidden", !(visibleFavourites && visibleOthers));
 }
+// FLIP: capture the visible positions, reorder the real DOM, then animate only
+// translations. Repeated clicks start from the current visual position.
+const favouriteMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const rowAnimations = new Map();
+function favouritePositions() {
+  const positions = new Map();
+  for (const [id, item] of toolRows) {
+    if (item.row.getClientRects().length) {
+      const rect = item.row.getBoundingClientRect();
+      positions.set(id, {x:rect.left,y:rect.top});
+    }
+  }
+  return positions;
+}
+function cancelFavouriteAnimations() {
+  for (const animation of rowAnimations.values()) animation.cancel();
+  rowAnimations.clear();
+}
+function animateFavouriteOrder(before, focusId) {
+  if (!before || favouriteMotion.matches) return;
+  // Read all final positions before starting animations to avoid layout thrashing.
+  const after = favouritePositions();
+  for (const [id, old] of before) {
+    const next = after.get(id), item = toolRows.get(id);
+    if (!next || !item || typeof item.row.animate !== "function") continue;
+    const dx = old.x-next.x, dy = old.y-next.y;
+    if (Math.abs(dx)+Math.abs(dy)<1) continue;
+    const moving = id===focusId;
+    const animation = item.row.animate(
+      [{transform:"translate3d("+dx+"px,"+dy+"px,0)",zIndex:moving?3:1},
+       {transform:"translate3d(0,0,0)",zIndex:moving?3:1}],
+      {duration:moving?340:280,easing:"cubic-bezier(.22,.78,.25,1)",fill:"none"}
+    );
+    rowAnimations.set(id,animation);
+    const done = () => { if(rowAnimations.get(id)===animation)rowAnimations.delete(id); };
+    animation.addEventListener("finish",done,{once:true});
+    animation.addEventListener("cancel",done,{once:true});
+  }
+}
 function renderFavourites(focusId) {
   if (!toolList) return;
+  const before = focusId && !favouriteMotion.matches ? favouritePositions() : null;
+  cancelFavouriteAnimations();
   const ids = orderedToolIds(originalToolOrder, favourites);
   for (const id of ids) {
     const item = toolRows.get(id), selected = favourites.includes(id);
@@ -178,7 +219,22 @@ function renderFavourites(focusId) {
   if (favourites.length === ids.length) toolList.append(favouriteDivider);
   toolList.append(emptyState);
   filterTools();
-  if (focusId) toolRows.get(focusId)?.star.focus({preventScroll:true});
+  if (focusId) {
+    const item=toolRows.get(focusId);
+    item?.star.focus({preventScroll:true});
+    animateFavouriteOrder(before,focusId);
+    // A pinned tool from far down the scrollable sidebar should not disappear
+    // above its visible area. Scroll only if the final tile is outside it.
+    if(item && sidebar && sidebar.scrollHeight>sidebar.clientHeight+1){
+      // offsetTop is relative to the closest positioned ancestor; use its chain
+      // instead of transformed bounding rectangles.
+      let y=0,node=item.row;
+      while(node && node!==sidebar){y+=node.offsetTop;node=node.offsetParent;}
+      if(node===sidebar && (y<sidebar.scrollTop || y+item.row.offsetHeight>sidebar.scrollTop+sidebar.clientHeight)){
+        sidebar.scrollTo({top:Math.max(0,y-8),behavior:favouriteMotion.matches?"instant":"smooth"});
+      }
+    }
+  }
 }
 if (toolList) {
   for (const button of buttons) {
