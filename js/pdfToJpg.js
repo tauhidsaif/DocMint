@@ -4,7 +4,8 @@ import {
   toMB,
   showAlert,
   ensurePdfJs,
-  ensureJsZip
+  ensureJsZip,
+  lockToolOptions
 } from "./main.js";
 
 console.log("Loaded: PDF → JPG Tool");
@@ -48,6 +49,7 @@ if (!dzPdf || !inpPdf) {
 
     clearGenerated();
     pdfFile = file;
+    document.getElementById("pdf-pages").value = "";
     ctrlPdf.classList.remove("hidden");
     pdfStatus.textContent = file.name + " · " + toMB(file.size);
     pdfLabel.textContent = file.name;
@@ -79,6 +81,7 @@ if (!dzPdf || !inpPdf) {
     btnPdfZip.disabled = true;
     btnPdfReset.disabled = true;
     inpPdf.disabled = true;
+    lockToolOptions(ctrlPdf, true);
     clearGenerated();
     pdfOut.innerHTML = "";
 
@@ -89,7 +92,7 @@ if (!dzPdf || !inpPdf) {
       pdfStatus.textContent = "Reading " + sourceFile.name + "…";
 
       const data = new Uint8Array(await sourceFile.arrayBuffer());
-      documentProxy = await pdfjsLib.getDocument({ data }).promise;
+      documentProxy = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
       const total = documentProxy.numPages;
 
       if (!total) throw new Error("This PDF does not contain any pages.");
@@ -125,6 +128,7 @@ if (!dzPdf || !inpPdf) {
       btnPdfConvert.disabled = false;
       btnPdfReset.disabled = false;
       inpPdf.disabled = false;
+      lockToolOptions(ctrlPdf, false);
     }
   });
 
@@ -135,6 +139,7 @@ if (!dzPdf || !inpPdf) {
     btnPdfConvert.disabled = true;
     btnPdfReset.disabled = true;
     inpPdf.disabled = true;
+    lockToolOptions(ctrlPdf, true);
     try {
       pdfStatus.textContent = "Loading ZIP tools…";
       const JSZip = await ensureJsZip();
@@ -148,8 +153,9 @@ if (!dzPdf || !inpPdf) {
           pdfStatus.textContent = "Creating ZIP… " + Math.round(metadata.percent) + "%";
         }
       );
-      const url = createObjectUrl(blob);
+      const url = URL.createObjectURL(blob);
       triggerDownload(url, safeBaseName(pdfFile?.name || "converted") + "_jpg.zip");
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
       pdfStatus.textContent = "ZIP downloaded · " + toMB(blob.size);
       showAlert("ZIP file is ready.", "success");
     } catch (error) {
@@ -161,6 +167,7 @@ if (!dzPdf || !inpPdf) {
       btnPdfConvert.disabled = false;
       btnPdfReset.disabled = false;
       inpPdf.disabled = false;
+      lockToolOptions(ctrlPdf, false);
     }
   });
 }

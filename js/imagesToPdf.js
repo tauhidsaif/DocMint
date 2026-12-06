@@ -1,4 +1,4 @@
-import { wireDrop, nextFrame, showAlert, ensurePdfLib, ensureJsZip, mountFileQueue } from "./main.js";
+import { wireDrop, nextFrame, showAlert, ensurePdfLib, ensureJsZip, mountFileQueue, lockToolOptions } from "./main.js";
 
 console.log("Loaded: Images → PDF Tool (Measured Target Size)");
 
@@ -53,12 +53,12 @@ if (!dzImgs || !inpImgs) {
 
     ctrlImgs?.classList.remove("hidden");
 
-    const outputModeSection = document.querySelector(".bg-gradient-to-r.from-amber-50");
+    const outputModeSection = document.getElementById("img-output-mode");
     if (outputModeSection) {
       if (selectedImages.length === 1) {
         outputModeSection.classList.add("hidden");
         const combinedRadio = document.getElementById("pdf-mode-combined");
-        if (combinedRadio) combinedRadio.checked = true;
+        if (combinedRadio) { combinedRadio.checked = true; combinedRadio.dispatchEvent(new Event("change", { bubbles: true })); }
       } else {
         outputModeSection.classList.remove("hidden");
       }
@@ -72,6 +72,9 @@ if (!dzImgs || !inpImgs) {
   });
 
   btnImgsReset?.addEventListener("click", resetUI);
+  ctrlImgs.addEventListener("change", event => {
+    if (!isConverting && event.target.matches("input, select")) removeDownloadButton();
+  });
 
   btnImgsConvert?.addEventListener("click", async () => {
     if (!selectedImages.length) {
@@ -83,6 +86,8 @@ if (!dzImgs || !inpImgs) {
     if (btnImgsReset) btnImgsReset.disabled = true;
     inpImgs.disabled = true;
     isConverting = true;
+    lockToolOptions(ctrlImgs, true);
+    removeDownloadButton();
     try {
       await ensurePdfLib();
       if (!window.PDFLib?.PDFDocument) {
@@ -102,6 +107,7 @@ if (!dzImgs || !inpImgs) {
       showAlert(error?.message || "PDF creation failed.", "error");
     } finally {
       isConverting = false;
+      lockToolOptions(ctrlImgs, false);
       btnImgsConvert.disabled = false;
       if (btnImgsReset) btnImgsReset.disabled = false;
       inpImgs.disabled = false;
@@ -189,13 +195,14 @@ async function imageToBlob(image, quality, scale, forceJpeg) {
   }
   context.drawImage(image, 0, 0, width, height);
 
-  const blob = await new Promise(resolve => {
-    if (mime === "image/png") canvas.toBlob(resolve, mime);
-    else canvas.toBlob(resolve, mime, quality);
-  });
-
-  if (!blob) throw new Error("The browser could not encode an image.");
-  return blob;
+  try {
+    const blob = await new Promise(resolve => {
+      if (mime === "image/png") canvas.toBlob(resolve, mime);
+      else canvas.toBlob(resolve, mime, quality);
+    });
+    if (!blob) throw new Error("The browser could not encode an image.");
+    return blob;
+  } finally { canvas.width = canvas.height = 0; }
 }
 
 async function prepareImages(files) {
@@ -429,7 +436,7 @@ function resetUI() {
   selectedImages = [];
   removeDownloadButton();
 
-  const outputModeSection = document.querySelector(".bg-gradient-to-r.from-amber-50");
+  const outputModeSection = document.getElementById("img-output-mode");
   if (outputModeSection) outputModeSection.classList.add("hidden");
 }
 

@@ -28,6 +28,7 @@ function renderRoute(id, navigate = false) {
   activeTool = validTools.has(id) ? id : "";
   sections.forEach(section => section.classList.toggle("hidden", section.id !== activeTool));
   home?.classList.toggle("hidden", Boolean(activeTool));
+  content?.classList.toggle("dm-tool-active", Boolean(activeTool));
   buttons.forEach(button => {
     if (button.dataset.target === activeTool) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -68,9 +69,16 @@ document.addEventListener("keydown", event => {
   }
 });
 document.addEventListener("paste", event => {
-  if (event.target.closest?.("input, textarea, [contenteditable=true]")) return;
+  if (event.target.closest?.("input:not([type=file]), textarea, [contenteditable=true]")) return;
   const files = Array.from(event.clipboardData?.files || []);
   const images = files.filter(file => file.type.startsWith("image/"));
+  if (!images.length) {
+    for (const item of Array.from(event.clipboardData?.items || [])) {
+      if (item.kind === "file" && item.type.startsWith("image/")) {
+        const file = item.getAsFile(); if (file) images.push(file);
+      }
+    }
+  }
   if (!images.length) return;
   if (!activeTool) showTool("tool-images-to-pdf");
   const input = document.getElementById(activeTool)?.querySelector('input[type="file"][accept="image/*"]');
@@ -235,7 +243,7 @@ export function wireDrop(dz, input) {
   ["dragleave", "drop"].forEach((eventName) =>
     dz.addEventListener(eventName, (event) => {
       event.preventDefault();
-      if (eventName === "drop" || !dz.contains(event.relatedTarget)) dz.classList.remove("drag-over");
+      if (eventName === "drop" || !(event.relatedTarget instanceof Node) || !dz.contains(event.relatedTarget)) dz.classList.remove("drag-over");
     })
   );
   dz.addEventListener("drop", (event) => {
@@ -273,6 +281,7 @@ export function mountFileQueue(input, host, accept, onChange) {
   const list = document.createElement("ol");
   fieldset.append(heading, list); host.replaceChildren(fieldset);
   const observer = new MutationObserver(() => { fieldset.disabled = input.disabled; });
+  fieldset.disabled = input.disabled;
   observer.observe(input, { attributes: true, attributeFilter: ["disabled"] });
   function render() {
     title.textContent = files.length + " selected";
@@ -310,6 +319,20 @@ export function mountFileQueue(input, host, accept, onChange) {
   return { reset() { files = []; input.value = ""; render(); } };
 }
 
+// Disable editable options while a conversion is running. Keep previous disabled state.
+export function lockToolOptions(section, locked) {
+  if (!section) return;
+  for (const el of section.querySelectorAll('input:not([type="file"]), select, .dm-presets button')) {
+    if (locked) {
+      if (!el.hasAttribute("data-dm-was-disabled")) el.setAttribute("data-dm-was-disabled", String(el.disabled));
+      el.disabled = true;
+    } else if (el.hasAttribute("data-dm-was-disabled")) {
+      el.disabled = el.getAttribute("data-dm-was-disabled") === "true";
+      el.removeAttribute("data-dm-was-disabled");
+    }
+  }
+}
+
 // ---------- Beautiful Alert System ----------
 export function showAlert(message, type = 'success', duration = 4000) {
   const icons = {
@@ -339,11 +362,14 @@ export function showAlert(message, type = 'success', duration = 4000) {
     </button>
   `;
 
+  alert.setAttribute("role", type === "error" ? "alert" : "status");
+  document.querySelectorAll(".docmint-alert").forEach(old => old.remove());
   document.body.appendChild(alert);
 
   // Close button handler
   const closeBtn = alert.querySelector('.docmint-alert-close');
   const removeAlert = () => {
+    if (!alert.isConnected || alert.classList.contains("removing")) return;
     alert.classList.add('removing');
     setTimeout(() => alert.remove(), 300);
   };

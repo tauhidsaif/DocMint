@@ -36,8 +36,8 @@ if (!dzMerge || !inpMerge) {
   });
 
   btnMerge?.addEventListener("click", async () => {
-    if (!mergeFiles.length) {
-      showAlert("Select at least one PDF file first.", "warning");
+    if (mergeFiles.length < 2) {
+      showAlert("Select at least two PDFs to merge.", "warning");
       return;
     }
 

@@ -33,7 +33,7 @@
         }
         to {
           opacity: 1;
-          transform: translateX(0);
+          transform: translateY(0);
         }
       }
       
@@ -159,7 +159,7 @@
       
       .dropzone:hover {
         background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-        transform: scale(1.02);
+        transform: none;
         box-shadow: 0 20px 40px rgba(16, 185, 129, 0.15);
       }
       
@@ -169,15 +169,15 @@
       }
       
       .dropzone:hover .dropzone-icon {
-        transform: scale(1.15) rotate(5deg);
+        transform: none;
       }
       
       .dropzone.drag-over {
         background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
         border-color: #10b981;
-        transform: scale(1.03);
+        transform: none;
         box-shadow: 0 25px 50px rgba(16, 185, 129, 0.3);
-        animation: pulse-glow 1.5s infinite;
+        animation: none;
       }
       
       .dropzone.drag-over::before {
@@ -324,22 +324,22 @@
 
 @keyframes slideInRight {
   from {
-    transform: translateX(400px);
+    transform: translateY(-8px);
     opacity: 0;
   }
   to {
-    transform: translateX(0);
+    transform: translateY(0);
     opacity: 1;
   }
 }
 
 @keyframes slideOutRight {
   from {
-    transform: translateX(0);
+    transform: translateY(0);
     opacity: 1;
   }
   to {
-    transform: translateX(400px);
+    transform: translateY(-8px);
     opacity: 0;
   }
 }
@@ -577,13 +577,13 @@
           <div id="ctrl-pdf" class="hidden mt-8 space-y-5">
             <div class="dm-pdf-options"><label for="pdf-pages">Pages <input id="pdf-pages" type="text" placeholder="All (e.g. 1, 3-5)" aria-describedby="pdf-pages-hint"></label><span id="pdf-pages-hint">Leave blank for all pages.</span></div>
             <div class="flex flex-wrap items-center gap-3">
-              <button id="btn-pdf-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-pdf-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
                 Convert to JPG
               </button>
-              <button id="btn-pdf-zip" class="btn-primary bg-gradient-to-r from-indigo-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2" disabled>
+              <button id="btn-pdf-zip" class="btn-primary bg-gradient-to-r from-indigo-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2" disabled>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                 </svg>
@@ -625,7 +625,7 @@
             <div id="imgs-queue"></div>
 
 <!-- NEW: Individual/Combined PDF Toggle -->
-<div class="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl p-6 border border-amber-200">
+<div id="img-output-mode" class="dm-settings-panel bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl p-6 border border-amber-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -651,7 +651,7 @@
     </label>
     
     <!-- NEW: Download method selection (shown only when individual mode is selected) -->
-    <div id="download-method-section" class="hidden pl-8 space-y-2">
+    <div id="download-method-section" class="hidden space-y-2">
       <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">Download Method:</p>
       
       <label class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-amber-300 hover:bg-amber-50 transition-all">
@@ -690,7 +690,7 @@
 </script>
          
 <!-- Paper Size & Fit Mode Settings -->
-<div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
+<div id="img-page-settings" class="dm-settings-panel bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -701,7 +701,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <!-- Paper Size -->
     <div>
-      <label class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Paper Size</label>
+      <label for="img-page" class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Paper Size</label>
       <select id="img-page" class="w-full border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all">
         <option value="Auto">Auto (Image Size)</option>
         <option value="A4" selected>A4</option>
@@ -713,7 +713,7 @@
     
     <!-- Fit Mode -->
     <div>
-      <label class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Fit Mode</label>
+      <label for="img-fitmode" class="text-xs font-semibold text-gray-700 uppercase tracking-wide block mb-2">Fit Mode</label>
       <select id="img-fitmode" class="w-full border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all">
         <option value="fit" selected>Fit (Maintain Ratio)</option>
         <option value="stretch">Stretch (Fill Page)</option>
@@ -723,7 +723,7 @@
 </div>
 
 <!-- PDF Size Options -->
-<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-200">
+<div id="img-size-settings" class="dm-settings-panel bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-200">
   <h4 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
@@ -751,10 +751,10 @@
     </label>
     
     <!-- Target Size Input (shown when "Reduce" is selected) -->
-    <div id="desired-size-group" class="hidden pl-8 pr-4 pb-2">
-      <div class="flex items-center gap-2">
-        <input id="desired-size" type="number" min="0.1" step="0.1" placeholder="e.g., 2" class="border-2 border-gray-300 rounded-lg p-2.5 w-24 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all" />
-        <select id="desired-unit" class="border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all">
+    <div id="desired-size-group" class="hidden pb-2">
+      <div class="dm-target-row flex flex-wrap items-center gap-2">
+        <input id="desired-size" aria-label="Target PDF file size" type="number" min="0.1" step="0.1" placeholder="e.g., 2" class="border-2 border-gray-300 rounded-lg p-2.5 w-24 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all" />
+        <select id="desired-unit" aria-label="Target PDF size unit" class="border-2 border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all">
           <option value="MB">MB</option>
           <option value="KB">KB</option>
         </select>
@@ -767,8 +767,8 @@
 <div class="dm-presets" data-preset-for="desired-size" data-unit="desired-unit" data-mode="size-mode-desired"></div>
 <div id="img-status" class="status-box text-sm text-gray-700 rounded-xl p-4 mb-5"></div>
 
-<div class="flex gap-3">
-  <button id="btn-imgs-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-8 py-3 rounded-xl shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+<div id="img-actions" class="dm-action-row flex gap-3">
+  <button id="btn-imgs-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-8 py-3 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
     </svg>
@@ -822,7 +822,7 @@
 
           <div id="ctrl-merge" class="hidden mt-8 space-y-5">
             <div class="flex gap-3">
-              <button id="btn-merge" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-merge" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                 </svg>
@@ -837,7 +837,7 @@
             </div>
 
             <div id="merge-status" class="status-box text-sm text-gray-700 rounded-xl p-4"></div>
-            <div id="merge-list" class="mt-6 space-y-2 thin-scroll overflow-auto max-h-64"></div>
+            <div id="merge-list" class="mt-3 min-w-0"></div>
           </div>
         </section>
 
@@ -862,7 +862,7 @@
 
           <div id="ctrl-org" class="hidden mt-8 space-y-5">
             <div class="flex gap-3">
-              <button id="btn-org-save" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
+              <button id="btn-org-save" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
                 </svg>
@@ -1042,7 +1042,7 @@
     <div class="flex gap-3">
       <button
         id="btn-compress"
-        class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2"
+        class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2"
       >
         <svg
           class="w-5 h-5"
@@ -1062,7 +1062,7 @@
 
       <button
         id="btn-compress-zip"
-        class="btn-primary bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2"
+        class="btn-primary bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl transition-all duration-300 font-semibold text-base flex items-center gap-2"
         disabled
       >
         ZIP All
@@ -1082,7 +1082,7 @@
 </section>
 
 
-        <section class="rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl animate-fade-in bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
+        <section id="docmint-tip" class="rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl animate-fade-in bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
           <div class="flex items-start gap-4">
             <div class="animate-float">
               <svg class="w-12 h-12 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1111,7 +1111,7 @@
 
   <button id="scrollTopBtn" title="Go to Tools"
   class="fixed bottom-6 right-6 bg-gradient-to-r from-emerald-500 to-teal-500 text-white 
-  p-4 rounded-full shadow-xl hover:shadow-2xl hover:scale-110 transition-all duration-300 
+  p-4 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 
   hidden z-50 backdrop-blur-sm border border-white/20">
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" 
     stroke-width="2.5" stroke="currentColor" class="w-6 h-6 animate-pulse">

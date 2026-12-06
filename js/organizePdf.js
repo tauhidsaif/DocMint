@@ -43,7 +43,7 @@ if (dzOrg && inpOrg) {
 
 async function loadSelectedPdf() {
   const file = inpOrg.files?.[0];
-  if (!file || loading) return;
+  if (!file || loading || saving) return;
 
   if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
     showAlert("Select a valid PDF file.", "error");
@@ -63,7 +63,7 @@ async function loadSelectedPdf() {
     orgStatus.textContent = "Loading PDF…";
     const pdfjsLib = await ensurePdfJs();
     const data = new Uint8Array(await file.arrayBuffer());
-    pdfDoc = await pdfjsLib.getDocument({ data }).promise;
+    pdfDoc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
 
     ctrlOrg.classList.remove("hidden");
     orgStatus.textContent = "Loaded " + pdfDoc.numPages + " page(s). Drag to reorder, or use the arrow controls.";
@@ -99,7 +99,7 @@ async function loadSelectedPdf() {
   } finally {
     loading = false;
     inpOrg.disabled = false;
-    btnOrgSave.disabled = !pdfDoc || orgPages.children.length === 0;
+    renumberPages();
     btnOrgReset.disabled = false;
   }
 }
@@ -242,7 +242,7 @@ function renumberPages() {
 }
 
 async function saveOrganizedPdf() {
-  if (!pdfDoc || saving) return;
+  if (!pdfDoc || loading || saving) return;
   const cards = Array.from(orgPages.querySelectorAll(".page-card"));
   const order = cards.map(card => Number.parseInt(card.dataset.index, 10));
 
