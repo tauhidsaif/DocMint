@@ -404,8 +404,8 @@
         PRIVATE · IN-BROWSER
       </div>
 
-      <button id="mobile-show-tools"
-        class="sm:hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+      <button id="mobile-show-tools" type="button" aria-controls="docmint-sidebar" aria-expanded="true"
+        class=" px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
@@ -417,9 +417,9 @@
 
 
     <!-- Layout -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-[300px,1fr] gap-8 min-h-[60vh]">
+    <main id="docmint-workspace" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-[300px,1fr] gap-8 min-h-[60vh]">
       <!-- Sidebar -->
-      <aside class="glass-effect border border-emerald-100 rounded-3xl p-5 h-max md:sticky md:top-24 shadow-2xl animate-fade-in sidebar-sticky">
+      <aside id="docmint-sidebar" class="glass-effect border border-emerald-100 rounded-3xl p-5 h-max md:sticky md:top-24 shadow-2xl animate-fade-in sidebar-sticky">
         <div class="mb-4">
           <div class="relative">
             <svg class="w-4 h-4 absolute left-3 top-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -468,7 +468,7 @@
       </aside>
 
       <!-- Main content -->
-      <section id="content" class="space-y-8 min-w-0">
+      <section id="content" class="space-y-8 min-w-0" tabindex="-1">
         <section id="home-section" class="space-y-7">
           <div class="docmint-hero rounded-3xl border p-7 sm:p-10 animate-fade-in">
             <div class="docmint-hero-copy">
@@ -550,6 +550,7 @@
               <span class="docmint-quick-desc">Reorder or remove PDF pages.</span>
               <span class="docmint-quick-arrow">Open tool <b>↗</b></span>
             </button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-image-compress"><span class="docmint-quick-icon quick-emerald" aria-hidden="true">↔</span><span class="docmint-quick-title">Resize &amp; compress images</span><span class="docmint-quick-desc">Set dimensions and target size.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
           </div>
         </section>
 
@@ -574,6 +575,7 @@
           </div>
 
           <div id="ctrl-pdf" class="hidden mt-8 space-y-5">
+            <div class="dm-pdf-options"><label for="pdf-pages">Pages <input id="pdf-pages" type="text" placeholder="All (e.g. 1, 3-5)" aria-describedby="pdf-pages-hint"></label><span id="pdf-pages-hint">Leave blank for all pages.</span></div>
             <div class="flex flex-wrap items-center gap-3">
               <button id="btn-pdf-convert" class="btn-primary bg-gradient-to-r from-emerald-500 to-green-600 text-white px-6 py-3 rounded-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 font-semibold text-base flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -620,6 +622,7 @@
           </div>
 
           <div id="ctrl-imgs" class="hidden mt-8 space-y-5">
+            <div id="imgs-queue"></div>
 
 <!-- NEW: Individual/Combined PDF Toggle -->
 <div class="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl p-6 border border-amber-200">
@@ -761,6 +764,7 @@
     </div>
   </div>
 </div>
+<div class="dm-presets" data-preset-for="desired-size" data-unit="desired-unit" data-mode="size-mode-desired"></div>
 <div id="img-status" class="status-box text-sm text-gray-700 rounded-xl p-4 mb-5"></div>
 
 <div class="flex gap-3">
@@ -1031,6 +1035,7 @@
       </div>
     </div>
 
+    <div class="dm-presets" data-preset-for="compress-target" data-unit="compress-target-unit"></div>
     <!-- Buttons -->
     <div class="flex gap-3">
       <button
@@ -1112,93 +1117,15 @@
   </svg>
 </button>
 
-      <script>
-      // Enhanced dropzone interactions
-      document.addEventListener('DOMContentLoaded', function() {
-        const dropzones = document.querySelectorAll('.dropzone');
-        
-        dropzones.forEach(zone => {
-          zone.addEventListener('dragenter', (e) => {
-            e.preventDefault();
-            zone.classList.add('drag-over');
-          });
-          
-          zone.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            if (e.target === zone) {
-              zone.classList.remove('drag-over');
-            }
-          });
-          
-          zone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-          });
-          
-          zone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            zone.classList.remove('drag-over');
-          });
-        });
-        
-        // Auto-scroll to drop area when clicking a tool button
-        const toolButtons = document.querySelectorAll('.tool-btn');
-        toolButtons.forEach(btn => {
-          btn.addEventListener('click', function() {
-            const targetId = this.getAttribute('data-target');
-            const targetSection = document.getElementById(targetId);
-            
-            if (targetSection) {
-              // Small delay to let the section become visible first
-              setTimeout(() => {
-                const dropzone = targetSection.querySelector('.dropzone');
-                if (dropzone) {
-                  dropzone.scrollIntoView({ 
-                    behavior: 'smooth', 
-                    block: 'center' 
-                  });
-                }
-              }, 100);
-            }
-          });
-        });
-      });
-
-      const scrollTopBtn = document.getElementById("scrollTopBtn");
-
-  // Show button when scrolled down
+<script>
+  const scrollTopBtn = document.getElementById("scrollTopBtn");
   window.addEventListener("scroll", () => {
-    if (window.scrollY > 400) {
-      scrollTopBtn.classList.remove("hidden");
-    } else {
-      scrollTopBtn.classList.add("hidden");
-    }
-  });
-
-
-// Scroll to top
+    scrollTopBtn.classList.toggle("hidden", window.scrollY <= 400);
+  }, { passive: true });
   scrollTopBtn.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
-
-// Mobile Tools button - scroll to sidebar with offset for header
-  const mobileToolsBtn = document.getElementById("mobile-show-tools");
-  if (mobileToolsBtn) {
-    mobileToolsBtn.addEventListener("click", () => {
-      const sidebar = document.querySelector("aside");
-      if (sidebar) {
-        const headerHeight = document.querySelector("header").offsetHeight;
-        const sidebarTop = sidebar.getBoundingClientRect().top + window.pageYOffset;
-        const offsetPosition = sidebarTop - headerHeight - 20; // 20px extra spacing
-        
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: "smooth"
-        });
-      }
-    });
-  }
-
-    </script>
+</script>
 
   </body>
 </html>

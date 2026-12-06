@@ -1,4 +1,4 @@
-import { wireDrop, nextFrame, showAlert, ensurePdfLib, ensureJsZip } from "./main.js";
+import { wireDrop, nextFrame, showAlert, ensurePdfLib, ensureJsZip, mountFileQueue } from "./main.js";
 
 console.log("Loaded: Images → PDF Tool (Measured Target Size)");
 
@@ -22,6 +22,7 @@ let btnImgsDownload = null;
 let activeDownloadUrl = null;
 let selectedImages = [];
 let isConverting = false;
+let queue = null;
 
 if (!dzImgs || !inpImgs) {
   console.warn("Missing UI elements for Images to PDF.");
@@ -42,13 +43,11 @@ if (!dzImgs || !inpImgs) {
       '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg><span>Reset</span>';
   }
 
-  inpImgs.addEventListener("change", () => {
-    const files = Array.from(inpImgs.files || []);
-    selectedImages = files.filter(file => file.type.startsWith("image/"));
+  queue = mountFileQueue(inpImgs, document.getElementById("imgs-queue"), file => file.type.startsWith("image/"), files => {
+    selectedImages = files;
 
     if (!selectedImages.length) {
       resetUI();
-      showAlert("Please select valid image files.", "error");
       return;
     }
 
@@ -423,6 +422,7 @@ function setSuccessStatus(title, details) {
 
 function resetUI() {
   if (isConverting) return;
+  queue?.reset();
   inpImgs.value = "";
   ctrlImgs?.classList.add("hidden");
   imgStatus.textContent = "";

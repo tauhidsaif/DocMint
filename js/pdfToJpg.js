@@ -58,6 +58,7 @@ if (!dzPdf || !inpPdf) {
   btnPdfReset?.addEventListener("click", () => {
     if (btnPdfConvert.disabled) return;
     pdfFile = null;
+    document.getElementById("pdf-pages").value = "";
     clearGenerated();
     pdfOut.innerHTML = "";
     ctrlPdf.classList.add("hidden");
@@ -93,14 +94,15 @@ if (!dzPdf || !inpPdf) {
 
       if (!total) throw new Error("This PDF does not contain any pages.");
 
+      const pages = parsePages(document.getElementById("pdf-pages").value, total);
       // Render one page at a time. This avoids holding multiple large canvases at once.
-      for (let pageNumber = 1; pageNumber <= total; pageNumber++) {
-        pdfStatus.textContent = "Converting page " + pageNumber + " of " + total + "…";
+      for (const pageNumber of pages) {
+        pdfStatus.textContent = "Converting page " + pageNumber + " · " + (pdfGenerated.length + 1) + " / " + pages.length + "…";
         const result = await renderPage(pageNumber, documentProxy, sourceFile);
         pdfGenerated.push({ name: result.name, blob: result.blob });
 
         pdfStatus.textContent =
-          "Converted " + pageNumber + " of " + total + " pages · " +
+          "Converted " + pdfGenerated.length + " of " + pages.length + " selected pages · " +
           pdfGenerated.length + " JPGs ready";
         await nextFrame();
       }
@@ -163,6 +165,19 @@ if (!dzPdf || !inpPdf) {
   });
 }
 
+function parsePages(value, total) {
+  if (!value.trim()) return Array.from({ length: total }, (_, index) => index + 1);
+  const pages = new Set();
+  for (const part of value.split(",")) {
+    const match = part.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+    if (!match) throw new Error("Use page numbers or ranges, for example 1, 3-5.");
+    const start = Number(match[1]), end = Number(match[2] || match[1]);
+    if (start < 1 || end < start || end > total) throw new Error("Choose pages between 1 and " + total + ".");
+    for (let page = start; page <= end; page++) pages.add(page);
+  }
+  return Array.from(pages).sort((a,b) => a-b);
+}
+
 async function renderPage(pageNumber, documentProxy, sourceFile) {
   const page = await documentProxy.getPage(pageNumber);
   const baseViewport = page.getViewport({ scale: 1 });
@@ -178,11 +193,6 @@ async function renderPage(pageNumber, documentProxy, sourceFile) {
 
   const previewContext = previewCanvas.getContext("2d", { alpha: false });
   if (!previewContext) throw new Error("Could not create an image preview.");
-  await page.render({ canvasContext: previewContext, viewport: previewViewport }).promise;
-
-  const previewBlob = await canvasToBlob(previewCanvas, "image/jpeg", 0.68);
-  const previewUrl = createObjectUrl(previewBlob);
-
   const exportScale = Math.min(
     MAX_EXPORT_WIDTH / baseViewport.width,
     MAX_EXPORT_HEIGHT / baseViewport.height
@@ -195,6 +205,10 @@ async function renderPage(pageNumber, documentProxy, sourceFile) {
   const exportContext = exportCanvas.getContext("2d", { alpha: false });
   if (!exportContext) throw new Error("Could not create the JPG output.");
   await page.render({ canvasContext: exportContext, viewport: exportViewport }).promise;
+  // Downsample the exported canvas instead of rendering PDF vectors twice.
+  previewContext.drawImage(exportCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
+  const previewBlob = await canvasToBlob(previewCanvas, "image/jpeg", 0.68);
+  const previewUrl = createObjectUrl(previewBlob);
 
   // 0.92 keeps text and document edges crisp without the huge files produced at quality 1.
   const blob = await canvasToBlob(exportCanvas, "image/jpeg", 0.92);
