@@ -81,13 +81,13 @@ document.addEventListener("paste", event => {
   }
   if (!images.length) return;
   if (!activeTool) showTool("tool-images-to-pdf");
-  const input = document.getElementById(activeTool)?.querySelector('input[type="file"][accept="image/*"]');
+  const input = document.getElementById(activeTool)?.querySelector('input[type="file"][accept*="image/*"]');
   if (!input || input.disabled) return;
   event.preventDefault();
   assignFiles(input, images);
 });
 // Remember only non-sensitive tool settings, never filenames or documents.
-const settingsIds = ["img-page", "img-fitmode", "desired-size", "desired-unit", "compress-width", "compress-height", "compress-unit-width", "compress-unit-height", "compress-target", "compress-target-unit"];
+const settingsIds = ["img-page", "img-fitmode", "desired-size", "desired-unit", "compress-width", "compress-height", "compress-unit-width", "compress-unit-height", "compress-target", "compress-target-unit", "ocr-lang", "ocr-mode"];
 for (const id of settingsIds) {
   const input = document.getElementById(id);
   if (!input) continue;
@@ -258,7 +258,12 @@ function assignFiles(input, files) {
   if (input.disabled) return;
   try {
     const transfer = new DataTransfer();
-    const valid = files.filter(file => input.accept === "image/*" ? file.type.startsWith("image/") : file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+    const accepts = input.accept.split(",").map(value => value.trim());
+    const valid = files.filter(file => accepts.some(value =>
+      value === "image/*" ? file.type.startsWith("image/") :
+      value === "application/pdf" ? file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf") :
+      value.startsWith(".") ? file.name.toLowerCase().endsWith(value.toLowerCase()) : value === file.type
+    ));
     if (!valid.length) { showAlert("Choose a supported file type.", "warning"); return; }
     (input.multiple ? valid : valid.slice(0, 1)).forEach(file => transfer.items.add(file));
     input.files = transfer.files;

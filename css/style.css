@@ -686,3 +686,26 @@ body .dropzone p { overflow-wrap:anywhere; }
 #ctrl-id .dm-print-panel .dm-phase-actions { margin:.6rem 0; }
 @media(min-width:1000px) { .dm-print-layout { grid-template-columns:minmax(220px,.8fr) minmax(0,1.4fr); } }
 @media(max-width:400px) { .dm-print-fields { grid-template-columns:minmax(0,1fr); } }
+
+
+/* Phase 4: document recognition and scan workspace */
+.dm-ocr-output { display:grid; gap:.6rem; min-width:0; }
+.dm-ocr-output.hidden,.dm-scan-pages:empty { display:none !important; }
+.dm-ocr-heading { display:flex; flex-wrap:wrap; gap:.4rem; justify-content:space-between; align-items:center; font-size:.85rem; font-weight:650; }
+#ocr-output { width:100%; min-width:0; min-height:180px; resize:vertical; padding:.8rem; border:1px solid #dce7e0; border-radius:10px; font:inherit; font-size:.9rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; background:white; }
+.dm-scan-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; align-items:start; }
+#scan-source { max-height:420px; touch-action:none; cursor:crosshair; }
+#scan-preview { max-height:420px; }
+.dm-scan-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:.65rem; }
+.dm-scan-options .dm-print-check { margin:0; }
+.dm-corner-details { margin-top:.55rem; color:#304b3c; font-size:.78rem; }
+.dm-corner-details summary { cursor:pointer; padding:.35rem 0; }
+.dm-scan-pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr)); gap:.5rem; margin:.65rem 0; max-height:48vh; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; }
+.dm-scan-page { min-width:0; padding:.45rem; background:white; border:1px solid #e0e9e3; border-radius:9px; }
+.dm-scan-page img { display:block; width:100%; height:105px; object-fit:contain; background:#f8faf9; }
+.dm-scan-page .dm-scan-row { display:flex; gap:.2rem; align-items:center; flex-wrap:wrap; font-size:.75rem; margin-top:.35rem; }
+.dm-scan-row span { flex:1; min-width:0; }
+.dm-scan-row button { border:1px solid #dce7e0; border-radius:5px; padding:.2rem .45rem; color:#087b57; background:#f5faf7; }
+.dm-scan-row button:disabled { opacity:.35; }
+@media(min-width:900px) { .dm-scan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(min-width:768px) { #docmint-sidebar { max-height:calc(100vh - 84px); overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; } }
