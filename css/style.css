@@ -662,3 +662,27 @@ body .dropzone p { overflow-wrap:anywhere; }
 .dm-result-row strong { display:block; font-size:.85rem; overflow-wrap:anywhere; color:#234233; }
 .dm-result-row .dm-primary { flex-shrink:0; }
 #sp-results { max-height:55vh; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; }
+
+
+/* Phase 3: image crop and physical-size print workspaces. */
+.dm-print-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem; align-items:start; }
+.dm-print-options { display:grid; gap:.65rem; min-width:0; }
+.dm-print-panel,.dm-print-preview-panel,.dm-print-sheet-panel { padding:.75rem; border:1px solid #e0e9e3; border-radius:11px; background:#f9fbfa; min-width:0; }
+.dm-print-heading { font-size:.86rem; font-weight:700; color:#234233; margin-bottom:.55rem; }
+.dm-print-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.dm-print-field { display:flex; flex-direction:column; min-width:0; gap:.25rem; color:#304b3c; font-size:.78rem; font-weight:600; }
+.dm-print-field input:not([type=range]),.dm-print-field select { width:100%; min-width:0; padding:.45rem; border:1px solid #dce7e0; border-radius:8px; background:white; font-size:.8rem; }
+.dm-print-field input[type=range] { width:100%; min-width:0; accent-color:#087b57; }
+.dm-print-field output { font-weight:400; color:#64766f; }
+.dm-print-check { display:flex; align-items:center; gap:.4rem; font-size:.78rem; color:#304b3c; margin-top:.55rem; }
+.dm-print-check input { flex-shrink:0; accent-color:#087b57; }
+.dm-print-preview-panel canvas,.dm-print-sheet-panel canvas { display:block; max-width:100%; max-height:440px; width:auto; height:auto; margin:0 auto .55rem; background:#fff; box-shadow:0 1px 5px #17392818; }
+.dm-photo-stage { display:flex; justify-content:center; align-items:center; min-height:110px; margin-bottom:.5rem; }
+#pp-preview { touch-action:none; cursor:grab; max-height:300px; }
+#pp-preview:active { cursor:grabbing; }
+.dm-print-sheet-panel canvas { max-height:320px; }
+.dm-print-preview-panel .dm-phase-actions { margin-top:.5rem; }
+.dm-id-uploads { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.6rem; }
+#ctrl-id .dm-print-panel .dm-phase-actions { margin:.6rem 0; }
+@media(min-width:1000px) { .dm-print-layout { grid-template-columns:minmax(220px,.8fr) minmax(0,1.4fr); } }
+@media(max-width:400px) { .dm-print-fields { grid-template-columns:minmax(0,1fr); } }

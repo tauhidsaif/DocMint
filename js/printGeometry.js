@@ -1,0 +1,47 @@
+// Physical dimensions are expressed in millimetres, not CSS pixels.
+export const PAPERS={a4:[210,297],"4x6":[101.6,152.4],letter:[215.9,279.4]};
+export function bounded(value,min,max,label,integer=false) {
+  const n=Number(value);
+  if(!String(value).trim()||!Number.isFinite(n)||n<min||n>max||(integer&&!Number.isInteger(n)))throw new Error(label+" must be "+(integer?"a whole number ":"")+"between "+min+" and "+max+".");
+  return n;
+}
+export function layoutSheet({paper,width,height,margin,gap,copies,sides=1}) {
+  const dimensions=PAPERS[paper];if(!dimensions)throw new Error("Select a supported paper size.");
+  const [pw,ph]=dimensions;
+  if(![width,height,margin,gap,copies,sides].every(Number.isFinite)||width<=0||height<=0||margin<0||gap<0||copies<0||!Number.isInteger(copies)||![1,2].includes(sides))throw new Error("Invalid sheet dimensions.");
+  const availW=pw-2*margin,availH=ph-2*margin;
+  const candidates=sides===1?[{w:width,h:height,vertical:false}]:[{w:2*width+gap,h:height,vertical:false},{w:width,h:2*height+gap,vertical:true}];
+  for(const c of candidates){
+    c.cols=Math.max(0,Math.floor((availW+gap+1e-8)/(c.w+gap)));
+    c.rows=Math.max(0,Math.floor((availH+gap+1e-8)/(c.h+gap)));
+    c.capacity=c.cols*c.rows;
+  }
+  const best=candidates.sort((a,b)=>b.capacity-a.capacity)[0];
+  if(!best.capacity)throw new Error("The selected card/photo and margins do not fit this paper.");
+  const count=copies===0?Math.min(best.capacity,100):copies;
+  if(count>100)throw new Error("Limit one export to 100 copies.");
+  const pages=[];
+  for(let offset=0;offset<count;offset+=best.capacity){
+    const cells=[];
+    const n=Math.min(best.capacity,count-offset);
+    const cols=Math.min(best.cols,n);
+    const rows=Math.ceil(n/best.cols);
+    const left=(pw-(cols*best.w+(cols-1)*gap))/2;
+    const top=(ph-(rows*best.h+(rows-1)*gap))/2;
+    for(let k=0;k<n;k++){
+      const x=left+(k%best.cols)*(best.w+gap),y=top+Math.floor(k/best.cols)*(best.h+gap);
+      cells.push({x,y,w:width,h:height,side:0});
+      if(sides===2)cells.push({x:x+(best.vertical?0:width+gap),y:y+(best.vertical?height+gap:0),w:width,h:height,side:1});
+    }
+    pages.push(cells);
+  }
+  return {pw,ph,pages,count,capacity:best.capacity,vertical:best.vertical};
+}
+export function fitImage(sw,sh,dw,dh,fit="cover",zoom=1,x=0,y=0) {
+  if(![sw,sh,dw,dh,zoom,x,y].every(Number.isFinite)||Math.min(sw,sh,dw,dh,zoom)<=0)throw new Error("Invalid image dimensions.");
+  const scale=(fit==="contain"?Math.min(dw/sw,dh/sh):Math.max(dw/sw,dh/sh))*zoom;
+  const w=sw*scale,h=sh*scale;
+  return {x:(dw-w)/2+Math.max(0,w-dw)/2*x,y:(dh-h)/2+Math.max(0,h-dh)/2*y,w,h};
+}
+export const mmPixels=(mm,dpi)=>Math.max(1,Math.round(mm*dpi/25.4));
+export const mmPoints=mm=>mm*72/25.4;
