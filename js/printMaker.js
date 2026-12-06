@@ -147,8 +147,8 @@ $("btn-pp-reset").addEventListener("click",()=>{if(portraitBusy||$("inp-pp").dis
 let cardImages=[null,null],cardTurns=[0,0],cardNames=["",""],cardBusy=false,loading=false;
 const idCtrl=$("ctrl-id"),idStatus=$("id-status"),keys=["front","back"],dialog=$("id-paste-dialog");
 let pasteFiles=[],pasteUrl=null,choosing=false;
-let cardQuads=[fullQuad(),fullQuad()],cropCache=[null,null],cropDrag=[null,null];
-const isBusy=()=>cardBusy||loading||choosing||cropDrag.some(Boolean);
+let cardQuads=[fullQuad(),fullQuad()],cropCache=[null,null],cropSession=null;
+const isBusy=()=>cardBusy||loading||choosing||!!cropSession;
 function cardSettings(){const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height");return {w,h,fit:val("id-fit"),layout:readSheet("id",w,h,cardImages[1]?2:1,val("id-arrangement"))};}
 function sideSettings(i){const k=keys[i];return {filter:val("id-filter-"+k),bright:Number(val("id-bright-"+k)),contrast:Number(val("id-contrast-"+k)),shadow:checked("id-shadow-"+k)};}
 function setSide(i,s){const k=keys[i];$("id-filter-"+k).value=s.filter;$("id-bright-"+k).value=s.bright;$("id-contrast-"+k).value=s.contrast;$("id-shadow-"+k).checked=s.shadow;updateOutputs(i);}
@@ -168,63 +168,73 @@ function croppedSource(i,src){
   canvas.getContext("2d").putImageData(new ImageData(result.data,result.width,result.height),0,0);
   cropCache[i]={src,signature,canvas};return canvas;
 }
-function syncCrop(i){
-  const k=keys[i],point=cardQuads[i][Number(val("id-corner-"+k))];
-  $("id-x-"+k).value=Math.round(point.x*1000);$("id-y-"+k).value=Math.round(point.y*1000);
+// Single crop dialog used for every import and for later edits. The old card is
+// not replaced until the user explicitly applies a valid quadrilateral.
+const cropDialog=$("id-crop-dialog"),cropCanvas=$("id-crop-modal-canvas"),cropNote=$("id-crop-modal-status"),cropPadding=15;
+function drawModalCrop(){
+  const session=cropSession;if(!session)return;
+  const src=session.src,scale=Math.min(1,740/Math.max(src.width,src.height)),w=Math.max(2,Math.round(src.width*scale)),h=Math.max(2,Math.round(src.height*scale));
+  const ctx=setCanvas(cropCanvas,w+2*cropPadding,h+2*cropPadding);
+  ctx.fillStyle="#eef4ef";ctx.fillRect(0,0,cropCanvas.width,cropCanvas.height);ctx.drawImage(src,cropPadding,cropPadding,w,h);
+  const coords=session.quad.map(q=>[cropPadding+q.x*w,cropPadding+q.y*h]);
+  // Dim the area outside the crop, leaving the selected card unchanged.
+  ctx.beginPath();ctx.rect(cropPadding,cropPadding,w,h);coords.forEach(([x,y],n)=>n?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle="rgba(15,30,20,.35)";ctx.fill("evenodd");
+  ctx.beginPath();coords.forEach(([x,y],n)=>n?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.strokeStyle="#00a875";ctx.lineWidth=2;ctx.stroke();
+  for(const [x,y] of coords){ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#087b57";ctx.lineWidth=3;ctx.stroke();}
 }
-const cropPadding=12;
-function drawCrop(i){
-  const k=keys[i],canvas=$("id-crop-"+k);
-  if(!cardImages[i]){setCanvas(canvas,1,1);return;}
-  const src=rotated(cardImages[i],cardTurns[i]),scale=Math.min(1,650/Math.max(src.width,src.height)),w=Math.max(2,Math.round(src.width*scale)),h=Math.max(2,Math.round(src.height*scale));
-  const ctx=setCanvas(canvas,w+cropPadding*2,h+cropPadding*2);
-  ctx.fillStyle="#eef4ef";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(src,cropPadding,cropPadding,w,h);
-  const coords=cardQuads[i].map(q=>[cropPadding+q.x*w,cropPadding+q.y*h]);
-  ctx.beginPath();coords.forEach(([x,y],n)=>n?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
-  ctx.fillStyle="rgba(5,150,105,.08)";ctx.fill();ctx.strokeStyle="#00a875";ctx.lineWidth=2;ctx.stroke();
-  for(const [x,y] of coords){ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#087b57";ctx.lineWidth=3;ctx.stroke();}
+function modalPoint(event){
+  const r=cropCanvas.getBoundingClientRect(),x=(event.clientX-r.left)*cropCanvas.width/Math.max(1,r.width),y=(event.clientY-r.top)*cropCanvas.height/Math.max(1,r.height);
+  return {x:Math.max(0,Math.min(1,(x-cropPadding)/Math.max(1,cropCanvas.width-2*cropPadding))),y:Math.max(0,Math.min(1,(y-cropPadding)/Math.max(1,cropCanvas.height-2*cropPadding)))};
 }
-function updateCrop(i,q){
-  try{validateQuad(q);cardQuads[i]=q;clearCropCache(i);drawCrop(i);syncCrop(i);scheduleCard();return true;}
-  catch(error){$("id-crop-status-"+keys[i]).textContent=error.message;return false;}
+function finishCrop(apply){
+  if(!cropSession)return;
+  const session=cropSession;
+  if(apply){try{validateQuad(session.quad);}catch(error){cropNote.textContent=error.message;return;}}
+  cropSession=null;if(cropDialog.open)cropDialog.close();setCanvas(cropCanvas,1,1);
+  session.resolve(apply?session.quad.map(q=>({...q})):null);
 }
+function requestCrop(image,turns,index,quad=fullQuad()){
+  return new Promise((resolve,reject)=>{
+    if(cropSession){reject(Error("A crop is already open."));return;}
+    try{
+      const src=rotated(image,turns);
+      cropSession={src,quad:quad.map(q=>({...q})),resolve,drag:null};
+      $("id-crop-title").textContent="Crop "+keys[index]+" side";
+      cropNote.textContent="Adjust the four corners, then apply.";
+      drawModalCrop();cropDialog.showModal();
+    }catch(error){cropSession=null;setCanvas(cropCanvas,1,1);reject(error);}
+  });
+}
+cropCanvas.addEventListener("pointerdown",event=>{
+  const s=cropSession;if(!s||s.drag||event.button>0)return;
+  event.preventDefault();const pt=modalPoint(event);let closest=0,dist=Infinity;
+  s.quad.forEach((p,i)=>{const d=Math.hypot((p.x-pt.x)*(cropCanvas.width-2*cropPadding),(p.y-pt.y)*(cropCanvas.height-2*cropPadding));if(d<dist){dist=d;closest=i;}});
+  s.drag={index:closest,pointer:event.pointerId};cropCanvas.setPointerCapture(event.pointerId);
+});
+cropCanvas.addEventListener("pointermove",event=>{
+  const s=cropSession;if(!s?.drag||s.drag.pointer!==event.pointerId)return;
+  const q=s.quad.map(p=>({...p}));q[s.drag.index]=modalPoint(event);
+  try{validateQuad(q);s.quad=q;drawModalCrop();cropNote.textContent="Adjust the four corners, then apply.";}catch{cropNote.textContent="Keep the corners in order without crossing.";}
+});
+for(const event of ["pointerup","pointercancel","lostpointercapture"])cropCanvas.addEventListener(event,e=>{if(cropSession?.drag?.pointer===e.pointerId)cropSession.drag=null;});
+$("id-crop-apply").addEventListener("click",()=>finishCrop(true));
+$("id-crop-close").addEventListener("click",()=>finishCrop(false));
+cropDialog.addEventListener("cancel",event=>{event.preventDefault();finishCrop(false);});
+$("id-crop-reset").addEventListener("click",()=>{if(cropSession){cropSession.quad=fullQuad();drawModalCrop();cropNote.textContent="Full image selected."; }});
+$("id-crop-suggest").addEventListener("click",()=>{
+  const s=cropSession;if(!s)return;
+  const src=s.src,scale=Math.min(1,320/Math.max(src.width,src.height)),small=createCanvas(Math.max(2,Math.round(src.width*scale)),Math.max(2,Math.round(src.height*scale))),ctx=small.getContext("2d");
+  try{ctx.drawImage(src,0,0,small.width,small.height);const q=suggestQuad(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);if(q){s.quad=q;drawModalCrop();cropNote.textContent="Suggested edges — adjust manually if needed.";}else cropNote.textContent="No reliable edges found. Drag the four points manually.";}finally{small.width=small.height=0;}
+});
 function rotateCard(i){
   const [a,b,c,d]=cardQuads[i],turn=p=>({x:1-p.y,y:p.x});
-  clearCropCache(i);cardTurns[i]=(cardTurns[i]+1)%4;cardQuads[i]=[d,a,b,c].map(turn);drawCrop(i);syncCrop(i);scheduleCard();
+  clearCropCache(i);cardTurns[i]=(cardTurns[i]+1)%4;cardQuads[i]=[d,a,b,c].map(turn);scheduleCard();
 }
-function resetCrop(i){clearCropCache(i);cardQuads[i]=fullQuad();drawCrop(i);syncCrop(i);scheduleCard();}
-function cropPointer(e,canvas){
-  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/Math.max(1,r.width),y=(e.clientY-r.top)*canvas.height/Math.max(1,r.height);
-  return {x:Math.max(0,Math.min(1,(x-cropPadding)/Math.max(1,canvas.width-2*cropPadding))),y:Math.max(0,Math.min(1,(y-cropPadding)/Math.max(1,canvas.height-2*cropPadding)))};
-}
-function bindCrop(i,k){
-  const c=$("id-crop-"+k),note=$("id-crop-status-"+k);
-  c.addEventListener("pointerdown",e=>{
-    if(isBusy()||!cardImages[i])return;
-    const pt=cropPointer(e,c);let closest=0,dist=Infinity;
-    cardQuads[i].forEach((p,n)=>{const d=Math.hypot((p.x-pt.x)*(c.width-2*cropPadding),(p.y-pt.y)*(c.height-2*cropPadding));if(d<dist){dist=d;closest=n;}});
-    cropDrag[i]={corner:closest,previous:cardQuads[i].map(p=>({...p}))};$("id-corner-"+k).value=String(closest);c.setPointerCapture(e.pointerId);enableExport(false);
-  });
-  c.addEventListener("pointermove",e=>{
-    const drag=cropDrag[i];if(!drag)return;
-    const q=cardQuads[i].map(p=>({...p}));q[drag.corner]=cropPointer(e,c);
-    try{validateQuad(q);cardQuads[i]=q;drawCrop(i);syncCrop(i);note.textContent="Release to apply crop.";}catch{}
-  });
-  function finish(cancel=false){const drag=cropDrag[i];if(!drag)return;cropDrag[i]=null;if(cancel)cardQuads[i]=drag.previous;clearCropCache(i);drawCrop(i);syncCrop(i);scheduleCard();}
-  c.addEventListener("pointerup",()=>finish());c.addEventListener("lostpointercapture",()=>finish());c.addEventListener("pointercancel",()=>finish(true));
-  $("id-corner-"+k).addEventListener("change",()=>syncCrop(i));
-  for(const axis of ["x","y"])$("id-"+axis+"-"+k).addEventListener("input",()=>{
-    if(isBusy()||!cardImages[i])return;
-    const q=cardQuads[i].map(p=>({...p})),n=Number(val("id-corner-"+k));q[n][axis]=Number(val("id-"+axis+"-"+k))/1000;
-    if(!updateCrop(i,q))syncCrop(i);
-  });
-  $("id-full-"+k).addEventListener("click",()=>{if(!isBusy()&&cardImages[i])resetCrop(i);});
-  $("id-detect-"+k).addEventListener("click",()=>{
-    if(isBusy()||!cardImages[i])return;
-    const src=rotated(cardImages[i],cardTurns[i]),scale=Math.min(1,320/Math.max(src.width,src.height)),small=createCanvas(Math.max(2,Math.round(src.width*scale)),Math.max(2,Math.round(src.height*scale))),ctx=small.getContext("2d");
-    ctx.drawImage(src,0,0,small.width,small.height);const q=suggestQuad(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);small.width=small.height=0;
-    if(q)updateCrop(i,q);else showAlert("No reliable edges found. Adjust the four corners manually.","info");
-  });
+async function editCrop(i){
+  if(isBusy()||!cardImages[i])return;enableExport(false);
+  try{const q=await requestCrop(cardImages[i],cardTurns[i],i,cardQuads[i]);if(q){cardQuads[i]=q;clearCropCache(i);}}
+  catch(error){showAlert(error.message,"error");}
+  finally{scheduleCard();}
 }
 function cardCanvas(image,turns,s,index,preview=false){
   const dpi=preview?120:300,w=mmPixels(s.w,dpi),h=mmPixels(s.h,dpi),c=createCanvas(w,h),ctx=c.getContext("2d"),src=croppedSource(index,rotated(image,turns)),r=fitImage(src.width,src.height,w,h,s.fit);
@@ -235,7 +245,7 @@ function cardCanvas(image,turns,s,index,preview=false){
 }
 function enableExport(ok){$("btn-id-pdf").disabled=$("btn-id-print").disabled=!ok;}
 function renderCard(){
-  if(cardBusy||cropDrag.some(Boolean))return;
+  if(cardBusy||cropSession)return;
   idCtrl.classList.toggle("hidden",!cardImages.some(Boolean));
   for(let i=0;i<2;i++){$("id-enhance-"+keys[i]).classList.toggle("hidden",!cardImages[i]);updateOutputs(i);}
   for(const key of ["id-rotate-back","id-remove-back"])$(key).disabled=!cardImages[1]||isBusy();
@@ -243,7 +253,7 @@ function renderCard(){
   enableExport(false);const canvases=[];
   try{
     const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height"),base={w,h,fit:val("id-fit")};
-    for(let i=0;i<2;i++)if(cardImages[i]){const c=cardCanvas(cardImages[i],cardTurns[i],base,i,true);canvases[i]=c;setCanvas($("id-preview-"+keys[i]),c.width,c.height).drawImage(c,0,0);$("id-crop-status-"+keys[i]).textContent=JSON.stringify(cardQuads[i])===JSON.stringify(fullQuad())?"Full image — drag corners to crop.":"Perspective crop applied."; }
+    for(let i=0;i<2;i++)if(cardImages[i]){const c=cardCanvas(cardImages[i],cardTurns[i],base,i,true);canvases[i]=c;setCanvas($("id-preview-"+keys[i]),c.width,c.height).drawImage(c,0,0);$("id-crop-status-"+keys[i]).textContent=JSON.stringify(cardQuads[i])===JSON.stringify(fullQuad())?"Full image selected.":"Perspective crop applied."; }
     if(!cardImages[0]){idStatus.textContent="Add a front/card image first.";setCanvas($("id-sheet"),1,1);return;}
     const s=cardSettings();previewSheet($("id-sheet"),s.layout,canvases,checked("id-marks"));
     const arrangement=cardImages[1]?(s.layout.vertical?(s.layout.reversed?"Back top / front bottom":"Front top / back bottom"):(s.layout.reversed?"Back left / front right":"Front left / back right")):"Front only";
@@ -256,12 +266,17 @@ const scheduleCard=schedule(renderCard);
 async function loadCard(i,file){
   if(cardBusy||loading||!file)return;
   loading=true;enableExport(false);for(const k of keys)$("inp-id-"+k).disabled=true;
-  try{const image=await readImage(file);releaseImage(cardImages[i]);cardImages[i]=image;cardTurns[i]=0;cardNames[i]=file.name;setSide(i,raw());setLabel("id-"+keys[i],file.name);resetCrop(i);}
+  let image=null;
+  try{
+    image=await readImage(file);const q=await requestCrop(image,0,i);
+    if(!q)return;
+    clearCropCache(i);releaseImage(cardImages[i]);cardImages[i]=image;cardQuads[i]=q;cardTurns[i]=0;cardNames[i]=file.name;setSide(i,raw());setLabel("id-"+keys[i],file.name);
+  }
   catch(error){showAlert(error.message,"error");}
-  finally{loading=false;for(const k of keys)$("inp-id-"+k).disabled=false;scheduleCard();}
+  finally{if(image&&cardImages[i]!==image)releaseImage(image);loading=false;for(const k of keys)$("inp-id-"+k).disabled=false;scheduleCard();}
 }
 for(const [i,k] of keys.entries()){
-  const input=$("inp-id-"+k);wireDrop($("dz-id-"+k),input);bindCrop(i,k);
+  const input=$("inp-id-"+k);wireDrop($("dz-id-"+k),input);$("id-edit-crop-"+k).addEventListener("click",()=>editCrop(i));
   input.addEventListener("change",()=>{const file=input.files?.[0];input.value="";if(!isBusy())loadCard(i,file);});
   $("id-auto-"+k).addEventListener("click",()=>{if(!isBusy()){setSide(i,auto());scheduleCard();}});
   $("id-original-"+k).addEventListener("click",()=>{if(!isBusy()){setSide(i,raw());scheduleCard();}});
@@ -284,15 +299,16 @@ document.addEventListener("docmint:id-paste",event=>{
 async function choosePaste(i){
   if(!choosing||loading||!pasteFiles.length)return;
   const file=pasteFiles.shift();$("id-paste-front").disabled=$("id-paste-back").disabled=$("id-paste-cancel").disabled=true;
+  if(dialog.open)dialog.close();revokePaste();
   await loadCard(i,file);$("id-paste-front").disabled=$("id-paste-back").disabled=$("id-paste-cancel").disabled=false;
   if(choosing)askPaste();
 }
 $("id-paste-front").addEventListener("click",()=>choosePaste(0));$("id-paste-back").addEventListener("click",()=>choosePaste(1));$("id-paste-cancel").addEventListener("click",closePaste);
 dialog.addEventListener("cancel",e=>{e.preventDefault();if(!loading)closePaste();});
 preset("id");idCtrl.addEventListener("input",scheduleCard);idCtrl.addEventListener("change",scheduleCard);
-$("id-remove-back").addEventListener("click",()=>{if(isBusy())return;clearCropCache(1);releaseImage(cardImages[1]);cardImages[1]=null;cardQuads[1]=fullQuad();setCanvas($("id-crop-back"),1,1);cardTurns[1]=0;cardNames[1]="";setSide(1,raw());setLabel("id-back","Drop back side (optional)");setCanvas($("id-preview-back"),1,1);scheduleCard();});
-$("id-swap").addEventListener("click",()=>{if(isBusy()||!cardImages[0]||!cardImages[1])return;const s=[sideSettings(1),sideSettings(0)];cardImages.reverse();cardTurns.reverse();cardNames.reverse();cardQuads.reverse();cropCache.reverse();for(let i=0;i<2;i++){setSide(i,s[i]);setLabel("id-"+keys[i],cardNames[i]);drawCrop(i);syncCrop(i);}scheduleCard();});
-const idKeys=["inp-id-front","inp-id-back","btn-id-pdf","btn-id-print","btn-id-reset","id-rotate-front","id-rotate-back","id-remove-back","id-swap","id-auto-both","id-auto-front","id-auto-back","id-original-front","id-original-back"];
+$("id-remove-back").addEventListener("click",()=>{if(isBusy())return;clearCropCache(1);releaseImage(cardImages[1]);cardImages[1]=null;cardQuads[1]=fullQuad();cardTurns[1]=0;cardNames[1]="";setSide(1,raw());setLabel("id-back","Drop back side (optional)");setCanvas($("id-preview-back"),1,1);scheduleCard();});
+$("id-swap").addEventListener("click",()=>{if(isBusy()||!cardImages[0]||!cardImages[1])return;const s=[sideSettings(1),sideSettings(0)];cardImages.reverse();cardTurns.reverse();cardNames.reverse();cardQuads.reverse();cropCache.reverse();for(let i=0;i<2;i++){setSide(i,s[i]);setLabel("id-"+keys[i],cardNames[i]);}scheduleCard();});
+const idKeys=["inp-id-front","inp-id-back","btn-id-pdf","btn-id-print","btn-id-reset","id-rotate-front","id-rotate-back","id-remove-back","id-swap","id-auto-both","id-auto-front","id-auto-back","id-original-front","id-original-back","id-edit-crop-front","id-edit-crop-back"];
 async function printCardSheet(layout,canvases,marks){
   const blobs=await Promise.all(canvases.map(c=>canvasBlob(c))),urls=blobs.map(b=>URL.createObjectURL(b)),frame=document.createElement("iframe");frame.title="DocMint print sheets";frame.style.cssText="position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0;pointer-events:none";document.body.append(frame);
   let timer;const cleanup=()=>{clearTimeout(timer);frame.remove();urls.forEach(url=>URL.revokeObjectURL(url));};
@@ -314,4 +330,4 @@ async function exportCard(print){
   finally{canvases.forEach(c=>{c.width=c.height=0;});cardBusy=false;controlBusy("id",false,idKeys);renderCard();}
 }
 $("btn-id-print").addEventListener("click",()=>exportCard(true));$("btn-id-pdf").addEventListener("click",()=>exportCard(false));
-$("btn-id-reset").addEventListener("click",()=>{if(isBusy())return;for(let i=0;i<2;i++)clearCropCache(i);cardImages.forEach(releaseImage);cardImages=[null,null];cardQuads=[fullQuad(),fullQuad()];cardTurns=[0,0];cardNames=["",""];for(let i=0;i<2;i++){setSide(i,raw());setCanvas($("id-preview-"+keys[i]),1,1);setCanvas($("id-crop-"+keys[i]),1,1);}setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});
+$("btn-id-reset").addEventListener("click",()=>{if(isBusy())return;for(let i=0;i<2;i++)clearCropCache(i);cardImages.forEach(releaseImage);cardImages=[null,null];cardQuads=[fullQuad(),fullQuad()];cardTurns=[0,0];cardNames=["",""];for(let i=0;i<2;i++){setSide(i,raw());setCanvas($("id-preview-"+keys[i]),1,1);}setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});

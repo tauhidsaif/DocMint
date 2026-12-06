@@ -1,6 +1,6 @@
 // Only application code and explicitly approved public library assets are cached.
 // Local documents, object URLs and generated files are never stored here.
-const CACHE="docmint-shell-v5-20261206-4",LIB="docmint-public-libs-v5";
+const CACHE="docmint-shell-v5-20261206-5",LIB="docmint-public-libs-v5";
 const SHELL=["./","./index.html","./css/style.css","./icon.svg","./manifest.webmanifest","./js/main.js","./js/pdfToJpg.js","./js/imagesToPdf.js","./js/mergePdf.js","./js/organizePdf.js","./js/imageCompress.js","./js/pdfCompress.js","./js/splitPdf.js","./js/pdfPhaseUtils.js","./js/printGeometry.js","./js/printMaker.js","./js/ocr.js","./js/documentScanner.js","./js/scanMath.js","./js/scanWorker.js","./js/advancedMath.js","./js/advancedTools.js","./js/offline.js"];
 const LIBRARIES=[
   ["https://cdn.tailwindcss.com","no-cors"],
