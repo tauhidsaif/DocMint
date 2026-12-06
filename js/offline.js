@@ -18,7 +18,7 @@ prepare.addEventListener("click",async()=>{
   let timer,channel;
   function finish(message){clearTimeout(timer);channel?.port1.close();busy=false;prepare.disabled=false;report(message);}
   try{
-    const reg=registration||await navigator.serviceWorker.ready,worker=reg.active||navigator.serviceWorker.controller;
+    const reg=registration||await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("Offline worker is not ready. Reload and try again.")),12000))]),worker=reg.active||navigator.serviceWorker.controller;
     if(!worker)throw Error("Offline worker is not ready. Reload and try again.");
     channel=new MessageChannel();timer=setTimeout(()=>finish("Offline setup timed out. Try again while connected."),90000);
     channel.port1.onmessage=event=>{
@@ -31,3 +31,7 @@ prepare.addEventListener("click",async()=>{
 });
 window.addEventListener("offline",()=>{if(!busy)report("Offline · available features depend on previously cached libraries.");});
 window.addEventListener("online",()=>{if(!busy)report("Online · prepare offline libraries if needed.");});
+
+// A newly installed application version becomes available on the next reload.
+let controlled=Boolean(navigator.serviceWorker?.controller);
+navigator.serviceWorker?.addEventListener("controllerchange",()=>{if(controlled&&!busy)report("A new DocMint version is ready. Reload when your current work is saved.");controlled=true;});

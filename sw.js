@@ -1,6 +1,6 @@
 // Only application code and explicitly approved public library assets are cached.
 // Local documents, object URLs and generated files are never stored here.
-const CACHE="docmint-shell-v5-20261206-1",LIB="docmint-public-libs-v5";
+const CACHE="docmint-shell-v5-20261206-2",LIB="docmint-public-libs-v5";
 const SHELL=["./","./index.html","./css/style.css","./icon.svg","./manifest.webmanifest","./js/main.js","./js/pdfToJpg.js","./js/imagesToPdf.js","./js/mergePdf.js","./js/organizePdf.js","./js/imageCompress.js","./js/pdfCompress.js","./js/splitPdf.js","./js/pdfPhaseUtils.js","./js/printGeometry.js","./js/printMaker.js","./js/ocr.js","./js/documentScanner.js","./js/scanMath.js","./js/scanWorker.js","./js/advancedMath.js","./js/advancedTools.js","./js/offline.js"];
 const LIBRARIES=[
   ["https://cdn.tailwindcss.com","no-cors"],
@@ -40,7 +40,7 @@ self.addEventListener("fetch",event=>{
   const req=event.request,url=new URL(req.url);
   if(req.method!=="GET"||!["https:","http:"].includes(url.protocol))return;
   if(req.mode==="navigate"&&url.origin===self.location.origin&&[new URL("./",self.registration.scope).pathname,new URL("./index.html",self.registration.scope).pathname].includes(url.pathname)){
-    event.respondWith((async()=>{const c=await caches.open(CACHE);try{const response=await fetch(req);return response.ok?response:await c.match(new URL("./",self.registration.scope))||response;}catch{return await c.match(new URL("./",self.registration.scope))||Response.error();}})());return;
+    event.respondWith((async()=>{const c=await caches.open(CACHE);const shell=await c.match(new URL("./",self.registration.scope));return shell||fetch(req);})());return;
   }
   if(shellUrls.has(url.href)){
     event.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match(req)||fetch(req);})());return;
