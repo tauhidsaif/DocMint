@@ -18,12 +18,16 @@ function readImage(file){
     img.src=url;
   });
 }
+const rotationCache=new WeakMap();
+function releaseImage(image){if(!image)return;const saved=rotationCache.get(image);if(saved){saved.canvas.width=saved.canvas.height=0;rotationCache.delete(image);}}
 function rotated(img,turns){
+  const saved=rotationCache.get(img);if(saved?.turns===turns)return saved.canvas;
+  releaseImage(img);
   const odd=turns%2,w=img.naturalWidth,h=img.naturalHeight;
   const factor=Math.min(1,4096/Math.max(w,h),Math.sqrt(12000000/(w*h)));
   const sw=Math.max(1,Math.round(w*factor)),sh=Math.max(1,Math.round(h*factor));
   const c=createCanvas(odd?sh:sw,odd?sw:sh),ctx=c.getContext("2d");
-  ctx.translate(c.width/2,c.height/2);ctx.rotate(turns*Math.PI/2);ctx.drawImage(img,-sw/2,-sh/2,sw,sh);return c;
+  ctx.translate(c.width/2,c.height/2);ctx.rotate(turns*Math.PI/2);ctx.drawImage(img,-sw/2,-sh/2,sw,sh);rotationCache.set(img,{turns,canvas:c});return c;
 }
 // Optional connected-background whitening, seeded at corners. It is not person segmentation.
 function whitenPlainBackground(canvas,tolerance){
@@ -95,7 +99,7 @@ function drawPhoto(settings,preview=false){
   const cw=Math.max(1,Math.round(mmPixels(w,dpi)*scale)),ch=Math.max(1,Math.round(mmPixels(h,dpi)*scale));
   const c=createCanvas(cw,ch),ctx=c.getContext("2d"),src=rotated(portrait,portraitTurns);
   const fit=fitImage(src.width,src.height,cw,ch,"cover",zoom,x,y);
-  ctx.filter="brightness("+bright+"%)";ctx.drawImage(src,fit.x,fit.y,fit.w,fit.h);ctx.filter="none";src.width=src.height=0;
+  ctx.filter="brightness("+bright+"%)";ctx.drawImage(src,fit.x,fit.y,fit.w,fit.h);ctx.filter="none";
   const backgroundApplied=bg?whitenPlainBackground(c,tolerance):false;
   return {canvas:c,backgroundApplied};
 }
@@ -115,7 +119,7 @@ function renderPhoto(){
   }catch(error){ppStatus.textContent=error.message;setCanvas(pv,1,1);setCanvas(sheet,1,1);$("btn-pp-jpg").disabled=$("btn-pp-pdf").disabled=true;}
 }
 const schedulePhoto=schedule(renderPhoto);
-bindDrop("pp",(image,name)=>{portrait=image;portraitTurns=0;for(const [key,value] of [["zoom",100],["x",0],["y",0],["bright",100]]){$("pp-"+key).value=value;setRangeOutput($("pp-"+key));}ppCtrl.classList.remove("hidden");setLabel("pp",name);schedulePhoto();});
+bindDrop("pp",(image,name)=>{releaseImage(portrait);portrait=image;portraitTurns=0;for(const [key,value] of [["zoom",100],["x",0],["y",0],["bright",100]]){$("pp-"+key).value=value;setRangeOutput($("pp-"+key));}ppCtrl.classList.remove("hidden");setLabel("pp",name);schedulePhoto();});
 preset("pp");
 ppCtrl.addEventListener("input",e=>{if(e.target.matches("input,select")){setRangeOutput(e.target);$("pp-bg-settings").classList.toggle("hidden",!checked("pp-bg"));schedulePhoto();}});
 ppCtrl.addEventListener("change",schedulePhoto);
@@ -127,7 +131,7 @@ pv.addEventListener("pointermove",e=>{if(!drag||portraitBusy)return;const r=pv.g
 for(const event of ["pointerup","pointercancel","lostpointercapture"])pv.addEventListener(event,()=>{drag=null;});
 const ppKeys=["inp-pp","btn-pp-jpg","btn-pp-pdf","btn-pp-reset","pp-rotate","pp-center"];
 async function exportPhoto(pdf){
-  if(!portrait||portraitBusy)return;
+  if(!portrait||portraitBusy||$("inp-pp").disabled)return;
   portraitBusy=true;controlBusy("pp",true,ppKeys);ppStatus.textContent="Preparing download…";
   let canvas=null;
   try{const s=photoSettings();canvas=drawPhoto(s).canvas;
@@ -137,14 +141,14 @@ async function exportPhoto(pdf){
   finally{if(canvas)canvas.width=canvas.height=0;portraitBusy=false;controlBusy("pp",false,ppKeys);renderPhoto();}
 }
 $("btn-pp-jpg").addEventListener("click",()=>exportPhoto(false));$("btn-pp-pdf").addEventListener("click",()=>exportPhoto(true));
-$("btn-pp-reset").addEventListener("click",()=>{if(portraitBusy)return;portrait=null;portraitTurns=0;drag=null;ppCtrl.classList.add("hidden");setLabel("pp","Drop a portrait here");setCanvas(pv,1,1);setCanvas($("pp-sheet"),1,1);ppStatus.textContent="";});
+$("btn-pp-reset").addEventListener("click",()=>{if(portraitBusy||$("inp-pp").disabled)return;releaseImage(portrait);portrait=null;portraitTurns=0;drag=null;ppCtrl.classList.add("hidden");setLabel("pp","Drop a portrait here");setCanvas(pv,1,1);setCanvas($("pp-sheet"),1,1);ppStatus.textContent="";});
 // Existing ID-card images. No document data is generated.
 let cardImages=[null,null],cardTurns=[0,0],cardBusy=false;
 const idCtrl=$("ctrl-id"),idStatus=$("id-status");
 function cardSettings(){const w=inputNum("id-width",15,190,"Card width"),h=inputNum("id-height",15,190,"Card height");return {w,h,fit:val("id-fit"),layout:readSheet("id",w,h,cardImages[1]?2:1)};}
 function cardCanvas(image,turns,s,preview=false){
   const dpi=preview?90:300,w=mmPixels(s.w,dpi),h=mmPixels(s.h,dpi),c=createCanvas(w,h),ctx=c.getContext("2d"),src=rotated(image,turns),r=fitImage(src.width,src.height,w,h,s.fit);
-  ctx.drawImage(src,r.x,r.y,r.w,r.h);src.width=src.height=0;return c;
+  ctx.drawImage(src,r.x,r.y,r.w,r.h);return c;
 }
 function renderCard(){
   if(cardBusy)return;
@@ -161,17 +165,17 @@ function renderCard(){
   finally{canvases.forEach(c=>{c.width=c.height=0;});}
 }
 const scheduleCard=schedule(renderCard);
-for(const [index,key] of [[0,"id-front"],[1,"id-back"]])bindDrop(key,(image,name)=>{cardImages[index]=image;cardTurns[index]=0;setLabel(key,name);scheduleCard();});
+for(const [index,key] of [[0,"id-front"],[1,"id-back"]])bindDrop(key,(image,name)=>{releaseImage(cardImages[index]);cardImages[index]=image;cardTurns[index]=0;setLabel(key,name);scheduleCard();});
 preset("id");idCtrl.addEventListener("input",scheduleCard);idCtrl.addEventListener("change",scheduleCard);
 for(const [index,key] of [[0,"front"],[1,"back"]])$("id-rotate-"+key).addEventListener("click",()=>{if(!cardBusy&&cardImages[index]){cardTurns[index]=(cardTurns[index]+1)%4;scheduleCard();}});
-$("id-remove-back").addEventListener("click",()=>{if(cardBusy)return;cardImages[1]=null;cardTurns[1]=0;setLabel("id-back","Drop back side (optional)");scheduleCard();});
+$("id-remove-back").addEventListener("click",()=>{if(cardBusy||$("inp-id-back").disabled)return;releaseImage(cardImages[1]);cardImages[1]=null;cardTurns[1]=0;setLabel("id-back","Drop back side (optional)");scheduleCard();});
 const idKeys=["inp-id-front","inp-id-back","btn-id-pdf","btn-id-reset","id-rotate-front","id-rotate-back","id-remove-back"];
 $("btn-id-pdf").addEventListener("click",async()=>{
-  if(cardBusy||!cardImages[0])return;
+  if(cardBusy||!cardImages[0]||$("inp-id-front").disabled||$("inp-id-back").disabled)return;
   cardBusy=true;controlBusy("id",true,idKeys);idStatus.textContent="Preparing print PDF…";const canvases=[];
   try{const s=cardSettings();canvases.push(cardCanvas(cardImages[0],cardTurns[0],s));if(cardImages[1])canvases.push(cardCanvas(cardImages[1],cardTurns[1],s));
     download(await sheetPdf(s.layout,canvases,checked("id-marks")),"id-card-print-sheet.pdf");showAlert("Print PDF ready.","success");
   }catch(error){showAlert(error.message,"error");}
   finally{canvases.forEach(c=>{c.width=c.height=0;});cardBusy=false;controlBusy("id",false,idKeys);renderCard();}
 });
-$("btn-id-reset").addEventListener("click",()=>{if(cardBusy)return;cardImages=[null,null];cardTurns=[0,0];setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});
+$("btn-id-reset").addEventListener("click",()=>{if(cardBusy||$("inp-id-front").disabled||$("inp-id-back").disabled)return;cardImages.forEach(releaseImage);cardImages=[null,null];cardTurns=[0,0];setLabel("id-front","Drop front side / card image");setLabel("id-back","Drop back side (optional)");idCtrl.classList.add("hidden");setCanvas($("id-sheet"),1,1);idStatus.textContent="";});
