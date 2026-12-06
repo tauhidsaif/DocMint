@@ -126,23 +126,84 @@ document.querySelectorAll("[data-preset-for]").forEach(group => {
   }
 });
 
-// ---------- Search filter ----------
+// ---------- Ordered favourites and sidebar search ----------
 const search = document.getElementById("search");
-if (search) {
-  const emptyState = document.createElement("p");
-  emptyState.id = "tool-search-empty";
-  emptyState.className = "hidden px-3 py-4 text-center text-sm text-gray-500";
-  emptyState.textContent = "No tools match your search.";
-  document.getElementById("toolList")?.appendChild(emptyState);
-  search.addEventListener("input", () => {
-    const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    buttons.forEach((button) => {
-      const matches = (button.textContent + " " + (button.dataset.keywords || "")).toLowerCase().includes(query);
-      button.classList.toggle("hidden", !matches);
-      if (matches) visible++;
+const toolList = document.getElementById("toolList");
+const originalToolOrder = buttons.map(button => button.dataset.target);
+const favouriteKey = "docmint.favouriteTools.v1";
+function sanitizeFavourites(value, order) {
+  return Array.isArray(value) ? [...new Set(value.filter(id => order.includes(id)))] : [];
+}
+function orderedToolIds(order, favourites) {
+  return [...favourites, ...order.filter(id => !favourites.includes(id))];
+}
+function toggleFavouriteId(favourites, id) {
+  return favourites.includes(id) ? favourites.filter(value => value !== id) : [...favourites, id];
+}
+let favourites = [];
+try { favourites = sanitizeFavourites(JSON.parse(localStorage.getItem(favouriteKey)), originalToolOrder); } catch {}
+const toolRows = new Map();
+const emptyState = document.createElement("p");
+emptyState.id = "tool-search-empty";
+emptyState.className = "hidden px-3 py-4 text-center text-sm text-gray-500";
+emptyState.textContent = "No tools match your search.";
+const favouriteDivider = document.createElement("div");
+favouriteDivider.className = "dm-favourite-divider hidden";
+favouriteDivider.setAttribute("aria-hidden","true");
+favouriteDivider.textContent = "All other tools";
+function filterTools() {
+  const query = (search?.value || "").trim().toLowerCase();
+  let visible = 0, visibleFavourites = 0, visibleOthers = 0;
+  for (const [id, item] of toolRows) {
+    const matches = (item.button.textContent + " " + (item.button.dataset.keywords || "")).toLowerCase().includes(query);
+    item.row.classList.toggle("hidden", !matches);
+    if (matches) { visible++; if (favourites.includes(id)) visibleFavourites++; else visibleOthers++; }
+  }
+  emptyState.classList.toggle("hidden", visible > 0);
+  favouriteDivider.classList.toggle("hidden", !(visibleFavourites && visibleOthers));
+}
+function renderFavourites(focusId) {
+  if (!toolList) return;
+  const ids = orderedToolIds(originalToolOrder, favourites);
+  for (const id of ids) {
+    const item = toolRows.get(id), selected = favourites.includes(id);
+    if (!item) continue;
+    item.star.setAttribute("aria-pressed", String(selected));
+    item.star.setAttribute("aria-label", (selected ? "Remove " : "Add ") + item.label + (selected ? " from favourites" : " to favourites"));
+    item.star.title = selected ? "Remove from favourites" : "Add to favourites";
+    item.row.classList.toggle("dm-tool-favourite", selected);
+    if (!selected && id === ids[favourites.length]) toolList.append(favouriteDivider);
+    toolList.append(item.row);
+  }
+  if (favourites.length === ids.length) toolList.append(favouriteDivider);
+  toolList.append(emptyState);
+  filterTools();
+  if (focusId) toolRows.get(focusId)?.star.focus({preventScroll:true});
+}
+if (toolList) {
+  for (const button of buttons) {
+    const id = button.dataset.target, label = button.textContent.trim().replace(/\s+/g," ");
+    const row = document.createElement("div");
+    row.className = "dm-tool-row";
+    const star = document.createElement("button");
+    star.type = "button";
+    star.className = "dm-tool-star";
+    star.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>';
+    button.before(row); row.append(button, star);
+    toolRows.set(id, {row, button, star, label});
+    star.addEventListener("click", event => {
+      event.stopPropagation();
+      favourites = toggleFavouriteId(favourites, id);
+      try { localStorage.setItem(favouriteKey, JSON.stringify(favourites)); } catch {}
+      renderFavourites(id);
     });
-    emptyState.classList.toggle("hidden", visible > 0);
+  }
+  renderFavourites();
+  search?.addEventListener("input", filterTools);
+  window.addEventListener("storage", event => {
+    if (event.key !== favouriteKey && event.key !== null) return;
+    try { favourites = sanitizeFavourites(JSON.parse(event.newValue), originalToolOrder); } catch { favourites = []; }
+    renderFavourites();
   });
 }
 

@@ -68,3 +68,10 @@ export function moveCropHandle(q,handle,start,current) {
   }
   return result;
 }
+
+// Rotate the selected region with the image, retaining clockwise corner order.
+export function rotateCropQuad(q, direction=1) {
+  if(direction===1)return [q[3],q[0],q[1],q[2]].map(p=>({x:1-p.y,y:p.x}));
+  if(direction===-1)return [q[1],q[2],q[3],q[0]].map(p=>({x:p.y,y:1-p.x}));
+  throw Error("Choose a quarter-turn direction.");
+}

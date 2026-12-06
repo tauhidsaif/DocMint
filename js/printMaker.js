@@ -1,5 +1,5 @@
 import {wireDrop,ensurePdfLib,lockToolOptions,showAlert} from "./main.js";
-import {bounded,layoutSheet,fitImage,mmPixels,mmPoints,cropHandles,moveCropHandle} from "./printGeometry.js";
+import {bounded,layoutSheet,fitImage,mmPixels,mmPoints,cropHandles,moveCropHandle,rotateCropQuad} from "./printGeometry.js";
 import {enhance,fullQuad,validateQuad,suggestQuad,warp} from "./scanMath.js";
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value;
@@ -198,14 +198,14 @@ function finishCrop(apply){
   const session=cropSession;
   if(apply){try{validateQuad(session.quad);if(![0,1].includes(session.index))throw Error("Select Front or Back.");}catch(error){cropNote.textContent=error.message;return;}}
   cropSession=null;if(cropDialog.open)cropDialog.close();setCanvas(cropCanvas,1,1);
-  session.resolve(apply?{quad:session.quad.map(q=>({...q})),index:session.index}:null);
+  session.resolve(apply?{quad:session.quad.map(q=>({...q})),index:session.index,turns:session.turns}:null);
 }
 function requestCrop(image,turns,index,quad=fullQuad(),allowSideChange=false){
   return new Promise((resolve,reject)=>{
     if(cropSession){reject(Error("A crop is already open."));return;}
     try{
       const src=rotated(image,turns);
-      cropSession={src,quad:quad.map(q=>({...q})),resolve,drag:null,index};
+      cropSession={src,image,turns,quad:quad.map(q=>({...q})),resolve,drag:null,index};
       $("id-crop-title").textContent=allowSideChange?"Crop & choose card side":"Crop "+keys[index]+" side";
       $("id-crop-side-picker").hidden=!allowSideChange;
       $("id-crop-front").checked=index===0;$("id-crop-back").checked=index===1;
@@ -234,6 +234,19 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])cropCanvas
 $("id-crop-apply").addEventListener("click",()=>finishCrop(true));
 $("id-crop-close").addEventListener("click",()=>finishCrop(false));
 cropDialog.addEventListener("cancel",event=>{event.preventDefault();finishCrop(false);});
+function rotateModal(direction){
+  const s=cropSession;if(!s||s.drag)return;
+  const turns=(s.turns+direction+4)%4;
+  const q=rotateCropQuad(s.quad,direction);
+  try{
+    validateQuad(q);
+    const src=rotated(s.image,turns);
+    s.src=src;s.turns=turns;s.quad=q;
+    drawModalCrop();cropNote.textContent="Image rotated. Adjust the crop or apply.";
+  }catch(error){cropNote.textContent=error.message;}
+}
+$("id-crop-rotate-left").addEventListener("click",()=>rotateModal(-1));
+$("id-crop-rotate-right").addEventListener("click",()=>rotateModal(1));
 $("id-crop-reset").addEventListener("click",()=>{if(cropSession){cropSession.quad=fullQuad();drawModalCrop();cropNote.textContent="Full image selected."; }});
 $("id-crop-suggest").addEventListener("click",()=>{
   const s=cropSession;if(!s)return;
@@ -241,12 +254,11 @@ $("id-crop-suggest").addEventListener("click",()=>{
   try{ctx.drawImage(src,0,0,small.width,small.height);const q=suggestQuad(ctx.getImageData(0,0,small.width,small.height).data,small.width,small.height);if(q){s.quad=q;drawModalCrop();cropNote.textContent="Suggested edges — adjust manually if needed.";}else cropNote.textContent="No reliable edges found. Drag the four points manually.";}finally{small.width=small.height=0;}
 });
 function rotateCard(i){
-  const [a,b,c,d]=cardQuads[i],turn=p=>({x:1-p.y,y:p.x});
-  clearCropCache(i);cardTurns[i]=(cardTurns[i]+1)%4;cardQuads[i]=[d,a,b,c].map(turn);scheduleCard();
+  clearCropCache(i);cardTurns[i]=(cardTurns[i]+1)%4;cardQuads[i]=rotateCropQuad(cardQuads[i],1);scheduleCard();
 }
 async function editCrop(i){
   if(isBusy()||!cardImages[i])return;enableExport(false);
-  try{const q=await requestCrop(cardImages[i],cardTurns[i],i,cardQuads[i]);if(q){cardQuads[i]=q.quad;clearCropCache(i);}}
+  try{const q=await requestCrop(cardImages[i],cardTurns[i],i,cardQuads[i]);if(q){cardQuads[i]=q.quad;cardTurns[i]=q.turns;clearCropCache(i);}}
   catch(error){showAlert(error.message,"error");}
   finally{scheduleCard();}
 }
@@ -285,7 +297,7 @@ async function loadCard(i,file,allowSideChange=false){
     image=await readImage(file);const q=await requestCrop(image,0,i,fullQuad(),allowSideChange);
     if(!q)return false;
     i=q.index;
-    clearCropCache(i);releaseImage(cardImages[i]);cardImages[i]=image;cardQuads[i]=q.quad;cardTurns[i]=0;cardNames[i]=file.name;setSide(i,raw());setLabel("id-"+keys[i],file.name);committed=true;return true;
+    clearCropCache(i);releaseImage(cardImages[i]);cardImages[i]=image;cardQuads[i]=q.quad;cardTurns[i]=q.turns;cardNames[i]=file.name;setSide(i,raw());setLabel("id-"+keys[i],file.name);committed=true;return true;
   }
   catch(error){showAlert(error.message,"error");}
   finally{if(image&&!committed)releaseImage(image);loading=false;for(const k of keys)$("inp-id-"+k).disabled=false;scheduleCard();}
