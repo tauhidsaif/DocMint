@@ -464,6 +464,8 @@
             </svg>
             Image Resize/Compress
           </button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-pdf-compress"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg>Compress PDF</button>
+          <button type="button" class="tool-btn border-2 border-gray-200 rounded-xl px-4 py-3.5 font-semibold flex items-center gap-3" data-target="tool-split-pdf"><svg class="w-5 h-5 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg>Split PDF</button>
         </nav>
       </aside>
 
@@ -551,6 +553,8 @@
               <span class="docmint-quick-arrow">Open tool <b>↗</b></span>
             </button>
             <button type="button" class="docmint-quick-card" data-quick-target="tool-image-compress"><span class="docmint-quick-icon quick-emerald" aria-hidden="true">↔</span><span class="docmint-quick-title">Resize &amp; compress images</span><span class="docmint-quick-desc">Set dimensions and target size.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-pdf-compress"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg></span><span class="docmint-quick-title">Compress PDF</span><span class="docmint-quick-desc">Reduce existing PDF file size.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
+            <button type="button" class="docmint-quick-card" data-quick-target="tool-split-pdf"><span class="docmint-quick-icon quick-emerald"><svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg></span><span class="docmint-quick-title">Split PDF</span><span class="docmint-quick-desc">Extract or separate pages.</span><span class="docmint-quick-arrow">Open tool <b>↗</b></span></button>
           </div>
         </section>
 
@@ -1082,6 +1086,39 @@
 </section>
 
 
+<section id="tool-pdf-compress" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 12l3 3 3-3M12 15v-5"/></svg>Compress PDF</h3>
+<p class="dm-tool-description">Reduce PDF size locally. Keep text and links, or choose image-based compression for scanned files.</p>
+<div id="dz-pc" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6m-6 4h6"/></svg></div><p id="pc-file-label" class="text-gray-700 font-semibold">Drop a PDF here</p><p class="text-gray-500 text-sm">or click to choose a file</p><input type="file" id="inp-pc" accept="application/pdf" class="hidden"></div>
+<div id="ctrl-pc" class="hidden mt-4 space-y-3">
+  <div class="dm-phase-settings">
+    <div class="dm-phase-field"><label for="pc-target">Maximum file size</label><div class="dm-inline-input"><input id="pc-target" type="number" min="0.1" step="any" value="500"><select id="pc-unit" aria-label="Size unit"><option value="kb">KB</option><option value="mb">MB</option></select></div><div class="dm-presets" data-preset-for="pc-target" data-unit="pc-unit"></div></div>
+    <div class="dm-phase-field"><label for="pc-mode">Compression method</label><select id="pc-mode"><option value="preserve">Preserve text and structure</option><option value="raster">Scanned PDF / stronger compression</option></select><p id="pc-mode-note" class="dm-muted">Lossless optimization may only save a little space.</p></div>
+  </div>
+  <div id="pc-raster-warning" class="dm-warning hidden">Strong compression creates image-only pages. Searchable text, links, form fields, annotations and signatures may be lost. Keep your original file.</div>
+  <div class="dm-phase-actions"><button type="button" id="btn-pc-run" class="dm-primary">Compress PDF</button><button type="button" id="btn-pc-reset" class="dm-secondary">Reset</button><button type="button" id="btn-pc-cancel" class="dm-secondary hidden">Cancel</button></div>
+  <progress id="pc-progress" class="dm-progress hidden" max="100" value="0" aria-label="Compression progress"></progress>
+  <div id="pc-status" class="status-box text-sm rounded-xl p-4"></div>
+  <div id="pc-result" class="dm-results"></div>
+</div>
+</section>
+<section id="tool-split-pdf" class="tool hidden rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl">
+<h3 class="text-2xl font-bold text-gray-800 mb-3 flex items-center gap-3"><svg class="w-7 h-7 text-emerald-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M9 8H7m10 0h-2M9 12H7m10 0h-2"/></svg>Split PDF</h3>
+<p class="dm-tool-description">Extract selected pages, create multiple PDFs from ranges, or split every few pages.</p>
+<div id="dz-sp" class="dropzone border-2 border-dashed rounded-xl p-4 text-center cursor-pointer"><div class="dropzone-icon"><svg class="w-8 h-8 text-gray-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M9 13h6m-6 4h6"/></svg></div><p id="sp-file-label" class="text-gray-700 font-semibold">Drop a PDF here</p><p class="text-gray-500 text-sm">or click to choose a file</p><input type="file" id="inp-sp" accept="application/pdf" class="hidden"></div>
+<div id="ctrl-sp" class="hidden mt-4 space-y-3">
+  <div class="dm-phase-settings">
+    <div class="dm-phase-field"><label for="sp-mode">Split method</label><select id="sp-mode"><option value="extract">Extract pages into one PDF</option><option value="ranges">Separate PDFs by range</option><option value="chunks">Split every N pages</option><option value="each">One PDF per page</option></select></div>
+    <div id="sp-range-field" class="dm-phase-field"><label for="sp-ranges">Pages</label><input type="text" id="sp-ranges" placeholder="e.g. 1, 3-5"><p id="sp-range-hint" class="dm-muted">Separate pages with commas. Blank selects all.</p></div>
+    <div id="sp-chunk-field" class="dm-phase-field hidden"><label for="sp-chunk">Pages per PDF</label><input type="number" id="sp-chunk" min="1" step="1" value="2"></div>
+  </div>
+  <p class="dm-muted">Page content is copied without rasterizing it. Document-level forms, bookmarks and digital signatures may not be preserved.</p>
+  <div class="dm-phase-actions"><button type="button" id="btn-sp-run" class="dm-primary">Split PDF</button><button type="button" id="btn-sp-zip" class="dm-secondary hidden">Download ZIP</button><button type="button" id="btn-sp-reset" class="dm-secondary">Reset</button><button type="button" id="btn-sp-cancel" class="dm-secondary hidden">Cancel</button></div>
+  <progress id="sp-progress" class="dm-progress hidden" max="100" value="0" aria-label="Splitting progress"></progress>
+  <div id="sp-status" class="status-box text-sm rounded-xl p-4"></div>
+  <div id="sp-results" class="dm-results"></div>
+</div>
+</section>
         <section id="docmint-tip" class="rounded-3xl glass-effect border-2 border-emerald-100 p-8 shadow-2xl animate-fade-in bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
           <div class="flex items-start gap-4">
             <div class="animate-float">
@@ -1106,6 +1143,8 @@
     <script type="module" src="js/mergePdf.js"></script>
     <script type="module" src="js/imageCompress.js"></script>
     <script type="module" src="js/organizePdf.js"></script>
+    <script type="module" src="js/pdfCompress.js"></script>
+    <script type="module" src="js/splitPdf.js"></script>
     
   
 
