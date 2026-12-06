@@ -42,9 +42,29 @@ export function layoutSheet({paper,width,height,margin,gap,copies,sides=1,arrang
 }
 export function fitImage(sw,sh,dw,dh,fit="cover",zoom=1,x=0,y=0) {
   if(![sw,sh,dw,dh,zoom,x,y].every(Number.isFinite)||Math.min(sw,sh,dw,dh,zoom)<=0)throw new Error("Invalid image dimensions.");
+  if(fit==="stretch")return {x:0,y:0,w:dw,h:dh};
   const scale=(fit==="contain"?Math.min(dw/sw,dh/sh):Math.max(dw/sw,dh/sh))*zoom;
   const w=sw*scale,h=sh*scale;
   return {x:(dw-w)/2+Math.max(0,w-dw)/2*x,y:(dh-h)/2+Math.max(0,h-dh)/2*y,w,h};
 }
 export const mmPixels=(mm,dpi)=>Math.max(1,Math.round(mm*dpi/25.4));
 export const mmPoints=mm=>mm*72/25.4;
+
+// Four free corners and four axis-locked edge handles share normalized image coordinates.
+export function cropHandles(q) {
+  const handles=q.map((p,i)=>({x:p.x,y:p.y,kind:"corner",index:i}));
+  for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];handles.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,kind:"edge",index:i,axis:i%2===0?"y":"x"});}
+  return handles;
+}
+export function moveCropHandle(q,handle,start,current) {
+  const result=q.map(p=>({...p})),clamp=v=>Math.max(0,Math.min(1,v));
+  if(handle.kind==="corner"){
+    result[handle.index]={x:clamp(q[handle.index].x+current.x-start.x),y:clamp(q[handle.index].y+current.y-start.y)};
+  }else{
+    const a=handle.index,b=(a+1)%4,axis=handle.axis;
+    const low=Math.min(q[a][axis],q[b][axis]),high=Math.max(q[a][axis],q[b][axis]);
+    const delta=Math.max(-low,Math.min(1-high,current[axis]-start[axis]));
+    result[a][axis]+=delta;result[b][axis]+=delta;
+  }
+  return result;
+}

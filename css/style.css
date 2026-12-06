@@ -757,3 +757,11 @@ body .dropzone p { overflow-wrap:anywhere; }
 .dm-id-crop-footer #id-crop-apply { margin-left:auto; }
 .dm-id-crop-dialog button { min-height:40px; }
 @media(max-height:500px) { #id-crop-modal-canvas { max-height:45vh; } }
+
+/* One dialog for crop and side selection; edge handles move parallel to the axes. */
+.dm-id-crop-side-picker { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding:.35rem 0; border:0; }
+.dm-id-crop-side-picker[hidden] { display:none!important; }
+.dm-id-crop-side-picker legend { font-size:.77rem; font-weight:650; color:#304b3c; }
+.dm-id-crop-side-picker label { display:flex; align-items:center; gap:.35rem; padding:.4rem .8rem; border:1px solid #dce7e0; border-radius:8px; color:#234233; cursor:pointer; font-size:.85rem; }
+.dm-id-crop-side-picker label:has(input:checked) { border-color:#087b57; background:#e8f5ee; }
+.dm-id-crop-side-picker input { accent-color:#087b57; }
