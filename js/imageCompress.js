@@ -2,7 +2,8 @@ import {
   wireDrop,
   nextFrame,
   showAlert,
-  ensureJsZip
+  ensureJsZip,
+  mountFileQueue
 } from "./main.js";
 
 console.log("Loaded: Image Resize/Compress Tool");
@@ -33,26 +34,24 @@ if (!dzCompress || !inpCompress) {
 } else {
   wireDrop(dzCompress, inpCompress);
 
-  inpCompress.addEventListener("change", () => {
+  const queue = mountFileQueue(inpCompress, document.getElementById("compress-queue"), file => file.type.startsWith("image/"), files => {
     clearOutput();
-    compressFiles = Array.from(inpCompress.files || []).filter(file =>
-      file.type.startsWith("image/")
-    );
+    compressFiles = files;
 
     if (!compressFiles.length) {
       ctrlCompress.classList.add("hidden");
-      if (inpCompress.files?.length) showAlert("Select valid image files.", "error");
+      compressStatus.textContent = "";
       return;
     }
 
     ctrlCompress.classList.remove("hidden");
     compressStatus.textContent = compressFiles.length + " image(s) ready to process.";
-    renderInputList();
+
   });
 
   btnCompressReset?.addEventListener("click", () => {
     if (btnCompress.disabled) return;
-    inpCompress.value = "";
+    queue.reset();
     compressFiles = [];
     clearOutput();
     compressList.innerHTML = "";
@@ -76,22 +75,6 @@ function createObjectUrl(blob) {
   const url = URL.createObjectURL(blob);
   objectUrls.add(url);
   return url;
-}
-
-function renderInputList() {
-  compressList.innerHTML = "";
-  for (const file of compressFiles) {
-    const row = document.createElement("div");
-    row.className = "flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3";
-    const name = document.createElement("div");
-    name.className = "min-w-0 flex-1 truncate text-sm font-medium text-gray-800";
-    name.textContent = file.name;
-    const size = document.createElement("span");
-    size.className = "shrink-0 text-xs text-gray-500";
-    size.textContent = formatBytes(file.size);
-    row.append(name, size);
-    compressList.appendChild(row);
-  }
 }
 
 async function processImages() {

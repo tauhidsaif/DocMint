@@ -541,3 +541,9 @@ body .dropzone p { font-size: .85rem; }
   #docmint-sidebar { position:static; }
   .tool #ctrl-compress .grid { grid-template-columns:1fr; }
 }
+
+.dm-organizer-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; color:#64766f; font-size:.8rem; }
+#org-undo { border:1px solid #d9e8df; border-radius:7px; padding:.35rem .65rem; color:#087b57; background:#f5faf7; }
+#org-undo:disabled { opacity:.4; }
+#org-pages .page-actions { flex-wrap:wrap; justify-content:flex-end; }
+#org-pages .page-actions button { width:26px; height:26px; }

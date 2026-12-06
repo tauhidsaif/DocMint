@@ -876,6 +876,7 @@
               </button>
             </div>
 
+            <div class="dm-organizer-tools"><button type="button" id="org-undo" disabled>Undo removal</button><span>Use ↻ to rotate a page.</span></div>
             <div id="org-status" class="status-box text-sm text-gray-700 rounded-xl p-4"></div>
             <div id="org-pages" class="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 thin-scroll overflow-auto max-h-[75vh]"></div>
           </div>
@@ -938,6 +939,7 @@
 
   <!-- Controls -->
   <div id="ctrl-compress" class="hidden mt-8 space-y-5">
+    <div id="compress-queue"></div>
     <div
       class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-5 border border-gray-200"
     >
